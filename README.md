@@ -14,6 +14,10 @@
 
 A basic authentication starter kit using [Laravel](https://laravel.com/docs/master), [Inertia.js](https://inertiajs.com/), [OpenVue](https://openvue.dev/) components, and [Tailwind CSS](https://tailwindcss.com/).
 
+## Documentation
+
+Full documentation is available at <https://webtoucher.github.io/laravel-openvue-starter-kit-docs/> in English, Russian, and Chinese.
+
 ## Requirements
 
 - [DDEV](https://ddev.com/) (with Docker or Podman)

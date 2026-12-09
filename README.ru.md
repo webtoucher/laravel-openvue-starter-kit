@@ -14,6 +14,10 @@
 
 Базовый стартовый набор с аутентификацией на [Laravel](https://laravel.com/docs/master), [Inertia.js](https://inertiajs.com/), компонентах [OpenVue](https://openvue.dev/) и [Tailwind CSS](https://tailwindcss.com/).
 
+## Документация
+
+Полная документация доступна по адресу <https://webtoucher.github.io/laravel-openvue-starter-kit-docs/> на английском, русском и китайском языках.
+
 ## Требования
 
 - [DDEV](https://ddev.com/) (с Docker или Podman)

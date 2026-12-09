@@ -46,7 +46,7 @@ export function useAppLayout() {
                 {
                     key: 'resources-starter-docs',
                     label: 'Starter Kit Docs',
-                    url: 'https://github.com/webtoucher/laravel-openvue-starter-kit#readme',
+                    url: 'https://webtoucher.github.io/laravel-openvue-starter-kit-docs/',
                     target: '_blank',
                     lucideIcon: FileSearch,
                 },

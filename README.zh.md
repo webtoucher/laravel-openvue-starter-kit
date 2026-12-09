@@ -14,6 +14,10 @@
 
 一个基于 [Laravel](https://laravel.com/docs/master)、[Inertia.js](https://inertiajs.com/)、[OpenVue](https://openvue.dev/) 组件和 [Tailwind CSS](https://tailwindcss.com/) 的基础认证入门套件。
 
+## 文档
+
+完整文档位于 <https://webtoucher.github.io/laravel-openvue-starter-kit-docs/>，提供英语、俄语和中文版本。
+
 ## 环境要求
 
 - [DDEV](https://ddev.com/)（需要 Docker 或 Podman）
