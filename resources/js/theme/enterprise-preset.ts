@@ -1,5 +1,5 @@
-import Preset from '@primeuix/themes/material'
-import { definePreset } from '@primeuix/themes'
+import Preset from '@openvue/themes/material'
+import { definePreset } from '@openvue/themes'
 
 const customThemePreset = definePreset(Preset, {
     semantic: {

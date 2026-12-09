@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
 import { Link as InertiaLink } from '@inertiajs/vue3'
-import PanelMenu, { type PanelMenuPassThroughOptions, type PanelMenuProps } from 'primevue/panelmenu'
+import PanelMenu, { type PanelMenuPassThroughOptions, type PanelMenuProps } from 'openvue/panelmenu'
 import { ChevronDown, ChevronRight } from '@lucide/vue'
 import type { MenuItem } from '@/types'
 import { ptViewMerge } from '@/utils'

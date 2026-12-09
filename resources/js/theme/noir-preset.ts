@@ -1,7 +1,7 @@
-import Preset from '@primeuix/themes/aura'
-import { definePreset } from '@primeuix/themes'
+import Preset from '@openvue/themes/aura'
+import { definePreset } from '@openvue/themes'
 
-// https://v4.primevue.org/theming/styled/#noir
+// https://openvue.dev/styled
 const customThemePreset = definePreset(Preset, {
     semantic: {
         primary: {

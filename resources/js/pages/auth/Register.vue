@@ -3,7 +3,7 @@ import { useTemplateRef, onMounted } from 'vue'
 import { useForm, Link as InertiaLink } from '@inertiajs/vue3'
 import GuestAuthLayout from '@/layouts/GuestAuthLayout.vue'
 import InputErrors from '@/components/InputErrors.vue'
-import InputText from 'primevue/inputtext'
+import InputText from 'openvue/inputtext'
 import { route } from '@/utils/route'
 
 const registerForm = useForm({
@@ -32,7 +32,7 @@ onMounted(() => {
 <template>
     <GuestAuthLayout
         title="Register"
-        description="Create a new account to start using this Laravel and PrimeVue application."
+        description="Create a new account to start using this Laravel and OpenVue application."
     >
         <template #title>
             <div class="text-center">

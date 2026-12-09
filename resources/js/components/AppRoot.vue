@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3'
-import { useToast } from 'primevue/usetoast'
-import type { FlashProps, PrimeVueUIColorSeverity } from '@/types'
+import { useToast } from 'openvue/usetoast'
+import type { FlashProps, OpenVueUIColorSeverity } from '@/types'
 import { resolveFlashSeverity } from '@/utils'
 
-const toastSummaryBySeverity: Record<Exclude<PrimeVueUIColorSeverity, 'secondary'>, string> = {
+const toastSummaryBySeverity: Record<Exclude<OpenVueUIColorSeverity, 'secondary'>, string> = {
     success: 'Success',
     info: 'Information',
     warn: 'Warning',

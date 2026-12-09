@@ -55,7 +55,7 @@ const featureCards = [
     },
     {
         title: 'Production-ready tooling',
-        description: 'TypeScript, ESLint, auto-imported PrimeVue components, Vite, and PHPStan level 8 support give a strong baseline from day one.',
+        description: 'TypeScript, ESLint, auto-imported OpenVue components, Vite, and PHPStan level 8 support give a strong baseline from day one.',
         icon: Rocket,
     },
     {
@@ -65,7 +65,7 @@ const featureCards = [
     },
     {
         title: 'Messaging and error feedback',
-        description: 'Session flash messages and PrimeVue toast-based error handling are already wired in for polished, SPA-friendly user feedback.',
+        description: 'Session flash messages and OpenVue toast-based error handling are already wired in for polished, SPA-friendly user feedback.',
         icon: MessageSquareText,
     },
     {
@@ -85,7 +85,7 @@ const featureCards = [
     },
     {
         title: 'Customizable to your needs',
-        description: 'PrimeVue theme presets, header & sidebar layouts, and Laravel-first structure make it easy to evolve the starter into your own product.',
+        description: 'OpenVue theme presets, header & sidebar layouts, and Laravel-first structure make it easy to evolve the starter into your own product.',
         icon: Settings,
     },
 ] as const
@@ -94,7 +94,7 @@ const featureCards = [
 <template>
     <AppHead
         title="Welcome"
-        description="A production-ready Laravel starter kit powered by Inertia and PrimeVue for building accessible, performant applications faster."
+        description="A production-ready Laravel starter kit powered by Inertia and OpenVue for building accessible, performant applications faster."
     />
 
     <main
@@ -162,7 +162,7 @@ const featureCards = [
                             />
                             <Tag
                                 class="backdrop-blur-sm"
-                                value="PrimeVue"
+                                value="OpenVue"
                                 severity="success"
                             />
                         </div>
@@ -172,14 +172,14 @@ const featureCards = [
                             v-animateonscroll.once="{ enterClass: heroHeadingEnterClass, threshold: [0.1], rootMargin: '0px 0px -8% 0px' }"
                             class="mt-8 max-w-4xl text-5xl font-semibold tracking-tight text-balance text-surface-950 sm:text-6xl lg:text-7xl dark:text-white dark:text-shadow-lg"
                         >
-                            Laravel + PrimeVue Starter Kit
+                            Laravel + OpenVue Starter Kit
                         </h1>
 
                         <p
                             v-animateonscroll.once="{ enterClass: heroCopyEnterClass, threshold: [0.1], rootMargin: '0px 0px -8% 0px' }"
                             class="mt-6 max-w-3xl text-base leading-8 text-surface-600 sm:text-lg dark:text-surface-300"
                         >
-                            A production-ready Laravel starter template powered by PrimeVue. Build beautiful,
+                            A production-ready Laravel starter template powered by OpenVue. Build beautiful,
                             accessible, and performant applications in minutes, not hours.
                         </p>
 
@@ -215,7 +215,7 @@ const featureCards = [
 
                             <Button
                                 as="a"
-                                href="https://connorabbas.github.io/laravel-primevue-starter-kit-docs/"
+                                href="https://openvue.dev/"
                                 target="_blank"
                                 rel="noopener"
                                 label="Documentation"
@@ -250,7 +250,7 @@ const featureCards = [
                         >
                             Start with a solid foundation. This starter kit includes all the essentials for building
                             production-ready
-                            Laravel applications with PrimeVue's powerful component system.
+                            Laravel applications with OpenVue's powerful component system.
                         </p>
                     </div>
 
@@ -303,7 +303,7 @@ const featureCards = [
                                 <h2
                                     class="mt-4 text-3xl font-semibold tracking-tight text-surface-950 dark:text-white sm:text-4xl"
                                 >
-                                    Discover the power of Laravel + PrimeVue
+                                    Discover the power of Laravel + OpenVue
                                 </h2>
                                 <p class="mx-auto mt-4 max-w-3xl text-base leading-8 text-muted-color">
                                     Launch with a starter that already covers the essentials.
@@ -315,7 +315,7 @@ const featureCards = [
                                 >
                                     <Button
                                         as="a"
-                                        href="https://connorabbas.github.io/laravel-primevue-starter-kit-docs/get-started/installation-guide.html"
+                                        href="https://github.com/webtoucher/laravel-openvue-starter-kit#getting-started"
                                         target="_blank"
                                         rel="noopener"
                                         label="Get started"
@@ -328,7 +328,7 @@ const featureCards = [
 
                                     <Button
                                         as="a"
-                                        href="https://github.com/connorabbas/laravel-primevue-starter-kit"
+                                        href="https://github.com/webtoucher/laravel-openvue-starter-kit"
                                         target="_blank"
                                         rel="noopener"
                                         label="Star on GitHub"

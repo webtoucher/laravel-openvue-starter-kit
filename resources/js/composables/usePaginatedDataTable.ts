@@ -1,12 +1,12 @@
 import { toRaw } from 'vue'
 import type { Page, PageProps } from '@inertiajs/core'
-import { DataTableFilterMetaData, DataTableFilterEvent, DataTableSortEvent } from 'primevue'
-import { PrimeVueDataFilters, InertiaRouterFetchCallbacks, PaginatedDataVisitPayload } from '@/types'
+import { DataTableFilterMetaData, DataTableFilterEvent, DataTableSortEvent } from 'openvue'
+import { OpenVueDataFilters, InertiaRouterFetchCallbacks, PaginatedDataVisitPayload } from '@/types'
 import { usePaginatedData } from './usePaginatedData'
 
 export function usePaginatedDataTable(
     propDataToFetch: string | string[],
-    initialFilters: PrimeVueDataFilters = {},
+    initialFilters: OpenVueDataFilters = {},
     initialRows: number = 20
 ) {
     const {
@@ -39,7 +39,7 @@ export function usePaginatedDataTable(
      */
     function filter(event: DataTableFilterEvent): void {
         pagination.value.page = 1
-        const newFilters: PrimeVueDataFilters = {}
+        const newFilters: OpenVueDataFilters = {}
 
         Object.entries(event.filters).forEach(([key, rawFilter]) => {
             if (

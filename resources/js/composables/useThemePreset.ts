@@ -1,6 +1,6 @@
 import { ref, Ref } from 'vue'
-import { usePreset } from '@primeuix/themes'
-import { Preset } from '@primeuix/themes/types'
+import { usePreset } from '@openvue/themes'
+import { Preset } from '@openvue/themes/types'
 import { useStorage } from '@vueuse/core'
 import bootstrap from '@/theme/bootstrap-preset'
 import breeze from '@/theme/breeze-preset'

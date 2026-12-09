@@ -1,4 +1,10 @@
-# Laravel + PrimeVue Starter Kit
+<p align="center">
+  <strong>🇬🇧 English</strong> |
+  <a href="README.ru.md">🇷🇺 Русский</a> |
+  <a href="README.zh.md">🇨🇳 中文</a>
+</p>
+
+# Laravel + OpenVue Starter Kit
 
 ## About
 
@@ -6,12 +12,36 @@
 [![Inertia](https://img.shields.io/badge/Inertia-v3-3068F6?logo=inertia&logoColor=white)](https://inertiajs.com)
 [![Vue](https://img.shields.io/badge/Vue-3-42B883?logo=vue.js&logoColor=white)](https://vuejs.org)
 
-A basic authentication starter kit using [Laravel](https://laravel.com/docs/master), [Inertia.js](https://inertiajs.com/), [PrimeVue](https://v4.primevue.org/) components, and [Tailwind CSS](https://tailwindcss.com/).
+A basic authentication starter kit using [Laravel](https://laravel.com/docs/master), [Inertia.js](https://inertiajs.com/), [OpenVue](https://openvue.dev/) components, and [Tailwind CSS](https://tailwindcss.com/).
 
-Browse the [📚 **Documentation**](https://connorabbas.github.io/laravel-primevue-starter-kit-docs/) to learn more.
+## Requirements
 
+- [DDEV](https://ddev.com/) (with Docker or Podman)
 
-> [!WARNING]
-> Before adopting this starter kit, be aware that it is designed for [PrimeVue v4](https://v4.primevue.org/), the final MIT-licensed open source release. PrimeTek has announced that PrimeVue v5 will transition to the [new PrimeUI licensing model](https://primeui.dev/pricing) and will no longer be released as open source. As a result, this starter kit does not plan to migrate to PrimeVue v5.
->
-> Consider migrating the PrimeVue packages to use [OpenVue](https://openvue.dev/), or use the [Laravel Nuxt UI Starter Kit](https://github.com/connorabbas/laravel-nuxtui-starter-kit) as an alternative.
+The project runs PHP 8.6 and PostgreSQL 18 in DDEV.
+
+## Getting started
+
+```bash
+ddev start
+ddev composer install
+cp .env.example .env
+ddev artisan key:generate
+ddev artisan migrate
+ddev npm install
+ddev npm run dev
+```
+
+The application is available at <https://laravel-openvue-starter-kit.ddev.site>.
+Mailpit is available at <https://laravel-openvue-starter-kit.ddev.site:8026>.
+
+## Useful commands
+
+```bash
+ddev composer test          # Run the test suite
+ddev composer analyse       # Run PHPStan
+ddev exec vendor/bin/pint   # Format PHP code
+ddev npm run build          # Build frontend assets
+ddev npm run typecheck      # TypeScript type checking
+ddev npm run lint           # ESLint
+```

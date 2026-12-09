@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from 'vue'
 import { Link as InertiaLink } from '@inertiajs/vue3'
-import Breadcrumb, { type BreadcrumbPassThroughOptions, type BreadcrumbProps } from 'primevue/breadcrumb'
+import Breadcrumb, { type BreadcrumbPassThroughOptions, type BreadcrumbProps } from 'openvue/breadcrumb'
 import { ChevronRight } from '@lucide/vue'
 import type { MenuItem } from '@/types'
 import { ptViewMerge } from '@/utils'

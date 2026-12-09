@@ -1,4 +1,4 @@
-import { PrimeVueUIColorSeverity } from '@/types'
+import { OpenVueUIColorSeverity } from '@/types'
 import { twMerge } from 'tailwind-merge'
 import { mergeProps } from 'vue'
 
@@ -18,7 +18,7 @@ export const ptViewMerge = (
     )
 }
 
-export const resolveFlashSeverity = (key: string): PrimeVueUIColorSeverity => {
+export const resolveFlashSeverity = (key: string): OpenVueUIColorSeverity => {
     const [prefix] = key.split('_')
 
     if (prefix === 'success') {

@@ -1,15 +1,15 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "connora/laravel-primevue-starter-kit",
+    "name": "webtoucher/laravel-openvue-starter-kit",
     "type": "project",
-    "description": "Laravel + PrimeVue Starter Kit",
+    "description": "Laravel + OpenVue Starter Kit",
     "keywords": [
         "laravel",
         "framework"
     ],
     "license": "MIT",
     "require": {
-        "php": "^8.3",
+        "php": "^8.6",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/fortify": "^1.36",
         "laravel/framework": "^13.15",
@@ -22,12 +22,11 @@
         "laravel/boost": "^2.4",
         "laravel/pail": "^1.2.2",
         "laravel/pint": "^1.13",
-        "laravel/sail": "^1.41",
         "laravel/tinker": "^3.0",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
         "phpstan/phpstan": "^2.1",
-        "phpunit/phpunit": "^12.0"
+        "phpunit/phpunit": "^13.0"
     },
     "autoload": {
         "psr-4": {
@@ -57,13 +56,12 @@
         ],
         "post-create-project-cmd": [
             "@php artisan key:generate --ansi",
-            "@php -r \"file_exists('database/database.sqlite') || touch('database/database.sqlite');\"",
             "@php artisan migrate --graceful --ansi"
         ],
         "analyse": "phpstan analyse --memory-limit=2G",
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74,#a3e635\" \"php artisan serve\" \"php artisan queue:listen --tries=1\" \"php artisan pail --timeout=0\" \"npm run dev\" \"php artisan typescript:transform --watch\" --names=server,queue,logs,vite,types"
+            "npx concurrently -c \"#c4b5fd,#fb7185,#fdba74,#a3e635\" \"php artisan queue:listen --tries=1\" \"php artisan pail --timeout=0\" \"npm run dev\" \"php artisan typescript:transform --watch\" --names=queue,logs,vite,types"
         ],
         "test": [
             "@php artisan config:clear --ansi",

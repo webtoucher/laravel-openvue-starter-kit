@@ -1,6 +1,6 @@
 /**
  * Global pass through styling for components
- * https://v4.primevue.org/passthrough/#global
+ * https://openvue.dev/passthrough
  */
 export default {
     dialog: {

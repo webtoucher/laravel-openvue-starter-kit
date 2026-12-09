@@ -4,7 +4,7 @@ import { google } from 'laravel-vite-plugin/fonts'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from "@tailwindcss/vite"
 import Components from 'unplugin-vue-components/vite'
-import { PrimeVueResolver } from '@primevue/auto-import-resolver'
+import { PrimeVueResolver as OpenVueResolver } from '@openvue/auto-import-resolver'
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -12,6 +12,9 @@ export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, process.cwd(), '')
     const devPort = env.VITE_APP_PORT ? Number(env.VITE_APP_PORT) : 5173
     const hostDomain = env.VITE_HOST_DOMAIN || 'localhost'
+    // DDEV terminates TLS on the exposed port and proxies HTTP to Vite,
+    // so the browser must still connect to HMR over wss.
+    const hmrProtocol = env.APP_URL?.startsWith('https://') ? 'wss' : 'ws'
 
     return {
         plugins: [
@@ -44,7 +47,7 @@ export default defineConfig(({ mode }) => {
             }),
             tailwindcss(),
             Components({
-                resolvers: [PrimeVueResolver()],
+                resolvers: [OpenVueResolver()],
             }),
         ],
         server: {
@@ -52,6 +55,7 @@ export default defineConfig(({ mode }) => {
             host: true,
             hmr: {
                 host: hostDomain,
+                protocol: hmrProtocol,
             },
             cors: true,
             watch: {

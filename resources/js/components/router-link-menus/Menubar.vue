@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
 import { Link as InertiaLink } from '@inertiajs/vue3'
-import Menubar, { type MenubarProps } from 'primevue/menubar'
+import Menubar, { type MenubarProps } from 'openvue/menubar'
 import { ChevronDown, ChevronRight } from '@lucide/vue'
 import type { MenuItem } from '@/types'
 import { ptViewMerge } from '@/utils'

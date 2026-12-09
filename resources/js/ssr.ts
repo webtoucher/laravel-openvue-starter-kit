@@ -6,8 +6,8 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers'
 import { createSSRApp, h } from 'vue'
 import type { DefineComponent } from 'vue'
 
-import PrimeVue from 'primevue/config'
-import ToastService from 'primevue/toastservice'
+import OpenVue from 'openvue/config'
+import ToastService from 'openvue/toastservice'
 
 import { useSiteColorMode } from '@/composables/useSiteColorMode'
 import AppRoot from '@/components/AppRoot.vue'
@@ -37,7 +37,7 @@ createServer((page) =>
                 })
             })
                 .use(plugin)
-                .use(PrimeVue, { theme: 'none' }) // PrimeVue won't render it's styles server side, @see https://github.com/primefaces/primevue/issues/7289
+                .use(OpenVue, { theme: 'none' }) // OpenVue does not render styles during SSR
                 .use(ToastService)
                 .provide('colorMode', colorMode)
         },

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
 import { useForm } from '@inertiajs/vue3'
-import Password from 'primevue/password'
+import Password from 'openvue/password'
 import InputErrors from '@/components/InputErrors.vue'
 import { route } from '@/utils/route'
 

@@ -1,13 +1,13 @@
 import { ref, computed, onMounted, toRaw } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 import type { Page, PageProps } from '@inertiajs/core'
-import { FilterMatchMode } from '@primevue/core/api'
-import { PageState, DataTablePageEvent } from 'primevue'
+import { FilterMatchMode } from '@openvue/core/api'
+import { PageState, DataTablePageEvent } from 'openvue'
 import debounce from 'lodash-es/debounce'
-import type { SharedPageProps, PrimeVueDataFilters, InertiaRouterFetchCallbacks, PaginatedDataVisitPayload } from '@/types'
+import type { SharedPageProps, OpenVueDataFilters, InertiaRouterFetchCallbacks, PaginatedDataVisitPayload } from '@/types'
 
 interface QueryParams {
-    filters?: PrimeVueDataFilters
+    filters?: OpenVueDataFilters
     page?: string
     rows?: string
     sortField?: string
@@ -46,7 +46,7 @@ function normalizeFilterValueForQuery(value: unknown): unknown {
     return value
 }
 
-function normalizeFiltersForQuery(filters: PrimeVueDataFilters): PrimeVueDataFilters {
+function normalizeFiltersForQuery(filters: OpenVueDataFilters): OpenVueDataFilters {
     return Object.fromEntries(
         Object.entries(filters).map(([key, filter]) => [
             key,
@@ -83,12 +83,12 @@ function parseDateFromQuery(value: unknown): Date | null {
 
 export function usePaginatedData(
     propDataToFetch: string | string[],
-    initialFilters: PrimeVueDataFilters = {},
+    initialFilters: OpenVueDataFilters = {},
     initialRows: number = 20
 ) {
     const page = usePage<InertiaPageProps>()
     const processing = ref<boolean>(false)
-    const filters = ref<PrimeVueDataFilters>(structuredClone(toRaw(initialFilters)))
+    const filters = ref<OpenVueDataFilters>(structuredClone(toRaw(initialFilters)))
     const sorting = ref<SortState>({
         field: '',
         order: 1,

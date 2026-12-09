@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { useTemplateRef, computed } from 'vue'
 import { Link as InertiaLink } from '@inertiajs/vue3'
-import Tabs from 'primevue/tabs'
-import Tab, { type TabsProps } from 'primevue/tabs'
-import TabList from 'primevue/tablist'
+import Tabs from 'openvue/tabs'
+import Tab, { type TabsProps } from 'openvue/tabs'
+import TabList from 'openvue/tablist'
 import type { MenuItem } from '@/types'
 import { ptViewMerge } from '@/utils'
 

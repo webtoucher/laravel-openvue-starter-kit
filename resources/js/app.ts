@@ -5,8 +5,8 @@ import { createInertiaApp } from '@inertiajs/vue3'
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers'
 import { createSSRApp, DefineComponent, h } from 'vue'
 
-import PrimeVue from 'primevue/config'
-import ToastService from 'primevue/toastservice'
+import OpenVue from 'openvue/config'
+import ToastService from 'openvue/toastservice'
 
 import { useSiteColorMode } from '@/composables/useSiteColorMode'
 import globalPt from '@/theme/global-pt'
@@ -32,11 +32,12 @@ createInertiaApp({
             })
         })
             .use(plugin)
-            .use(PrimeVue, {
+            .use(OpenVue, {
                 theme: {
                     preset: themePreset,
                     options: {
                         darkModeSelector: '.dark',
+                        // OpenVue keeps PrimeVue's CSS layer name for Tailwind ordering.
                         cssLayer: {
                             name: 'primevue',
                             order: 'theme, base, primevue',
@@ -50,7 +51,7 @@ createInertiaApp({
             .mount(el);
 
         // #app content set to hidden by default
-        // reduces jumpy initial render from SSR content (unstyled PrimeVue components)
+        // reduces jumpy initial render from SSR content (unstyled OpenVue components)
         (el as HTMLElement).style.visibility = 'visible'
     },
     progress: {
