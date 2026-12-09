@@ -36,8 +36,6 @@ const confirmTwoFactorForm = useForm({
     code: '',
 })
 
-const isSetupCodeComplete = computed(() => confirmationCode.value.length === 6)
-
 const statusMessage = computed(() => {
     if (props.status === 'two-factor-authentication-enabled') {
         return props.twoFactorEnabled
@@ -101,6 +99,12 @@ const submitConfirmationCode = () => {
         },
     })
 }
+
+watch(confirmationCode, (code) => {
+    if (code.length === 6 && !confirmTwoFactorForm.processing) {
+        submitConfirmationCode()
+    }
+})
 
 const copySetupKey = async () => {
     if (!props.setupKey || !clipboardSupported.value) {
@@ -241,7 +245,7 @@ const copySetupKey = async () => {
 
                     <div
                         v-if="qrCode"
-                        class="mx-auto w-fit [border-radius:var(--p-card-border-radius)] border dynamic-border p-4"
+                        class="mx-auto w-fit [border-radius:var(--p-card-border-radius)] border dynamic-border bg-white p-[20px] [&_svg]:block"
                         v-html="qrCode"
                     />
 
@@ -262,14 +266,6 @@ const copySetupKey = async () => {
                             />
                             <InputErrors :errors="confirmTwoFactorForm.errors?.code" />
                         </div>
-
-                        <Button
-                            :disabled="!isSetupCodeComplete"
-                            :loading="confirmTwoFactorForm.processing"
-                            class="w-full"
-                            label="Confirm two-factor"
-                            type="submit"
-                        />
                     </form>
 
                     <Divider
