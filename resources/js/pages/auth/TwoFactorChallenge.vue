@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useForm } from '@inertiajs/vue3'
 import GuestAuthLayout from '@/layouts/GuestAuthLayout.vue'
 import InputErrors from '@/components/InputErrors.vue'
@@ -13,8 +13,6 @@ const challengeForm = useForm({
     recovery_code: '',
 })
 
-const isCodeComplete = computed(() => challengeCode.value.length === 6)
-
 const submit = () => {
     challengeForm.code = challengeCode.value
 
@@ -25,6 +23,12 @@ const submit = () => {
         },
     })
 }
+
+watch(challengeCode, (code) => {
+    if (!usingRecoveryCode.value && code.length === 6 && !challengeForm.processing) {
+        submit()
+    }
+})
 
 const toggleMode = () => {
     usingRecoveryCode.value = !usingRecoveryCode.value
@@ -90,9 +94,8 @@ const toggleMode = () => {
                 <InputErrors :errors="challengeForm.errors?.recovery_code" />
             </div>
 
-            <div>
+            <div v-if="usingRecoveryCode">
                 <Button
-                    :disabled="!usingRecoveryCode && !isCodeComplete"
                     :loading="challengeForm.processing"
                     type="submit"
                     label="Continue"
