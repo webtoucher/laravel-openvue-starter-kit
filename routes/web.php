@@ -15,4 +15,8 @@ Route::get('/dashboard', function () {
     return Inertia::render('Dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
+if (file_exists(__DIR__ . '/examples.php')) {
+    require __DIR__ . '/examples.php';
+}
+
 require __DIR__ . '/settings.php';

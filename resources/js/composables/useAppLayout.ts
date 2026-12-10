@@ -1,6 +1,6 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { usePage, useForm } from '@inertiajs/vue3'
-import { LayoutGrid, House, Info, Settings, LogOut, ExternalLink, FileSearch, FolderGit2 } from '@lucide/vue'
+import { LayoutGrid, House, Info, Settings, LogOut, ExternalLink, FileSearch, FolderGit2, Component } from '@lucide/vue'
 import { MenuItem } from '@/types'
 import { route } from '@/utils/route'
 
@@ -9,22 +9,35 @@ export function useAppLayout() {
     const currentRoute = computed(() => page.props.currentRouteName)
 
     // Menu items
-    const menuItems = computed<MenuItem[]>(() => [
-        {
-            key: 'home',
-            label: 'Home',
-            lucideIcon: House,
-            route: '/',
-            active: currentRoute.value == 'welcome',
-        },
-        {
-            key: 'dashboard',
-            label: 'Dashboard',
-            lucideIcon: LayoutGrid,
-            route: route('dashboard'),
-            active: currentRoute.value == 'dashboard',
-        },
-        {
+    const menuItems = computed<MenuItem[]>(() => {
+        const items: MenuItem[] = [
+            {
+                key: 'home',
+                label: 'Home',
+                lucideIcon: House,
+                route: '/',
+                active: currentRoute.value == 'welcome',
+            },
+            {
+                key: 'dashboard',
+                label: 'Dashboard',
+                lucideIcon: LayoutGrid,
+                route: route('dashboard'),
+                active: currentRoute.value == 'dashboard',
+            },
+        ]
+
+        if (page.props.starterKit?.examples) {
+            items.push({
+                key: 'examples',
+                label: 'Components',
+                lucideIcon: Component,
+                route: '/examples',
+                active: currentRoute.value == 'examples.index',
+            })
+        }
+
+        items.push({
             key: 'resources',
             label: 'Resources',
             lucideIcon: Info,
@@ -58,8 +71,10 @@ export function useAppLayout() {
                     lucideIcon: FolderGit2,
                 },
             ],
-        },
-    ])
+        })
+
+        return items
+    })
 
     // Check/set expanded PanelMenu items based on active status, for non-persistent layouts
     const expandedKeys = ref<Record<string, boolean>>({})

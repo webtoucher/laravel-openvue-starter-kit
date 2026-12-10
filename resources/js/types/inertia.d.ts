@@ -10,6 +10,9 @@ export type SharedPageProps<T extends Record<string, unknown> = Record<string, u
     colorScheme: 'auto' | 'light' | 'dark'
     currentRouteName: string | null
     auth: AuthProps
+    starterKit: {
+        examples: boolean
+    }
     queryParams: Record<string, string | string[]>;
     [key: string]: unknown
 }

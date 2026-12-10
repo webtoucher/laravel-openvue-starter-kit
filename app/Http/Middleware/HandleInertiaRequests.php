@@ -45,6 +45,9 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => Auth::check() ? UserData::from($request->user()) : null,
             ],
+            'starterKit' => fn () => [
+                'examples' => (bool) config('starter-kit.examples') && file_exists(base_path('routes/examples.php')),
+            ],
             'queryParams' => Inertia::always($request->query()),
         ];
     }

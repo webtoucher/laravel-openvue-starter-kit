@@ -10,6 +10,10 @@
 /resources/js/actions
 /resources/js/routes
 /resources/js/wayfinder
+/resources/js/pages/examples
+/routes/examples.php
+/tests/Feature/ExamplePagesTest.php
+/.ddev/docker-compose.redis.yaml
 /vendor
 .DS_Store
 .env

@@ -2,17 +2,29 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "webtoucher/laravel-openvue-starter-kit",
     "type": "project",
-    "description": "Laravel + OpenVue Starter Kit",
+    "description": "An opinionated Laravel starter kit with Inertia.js, Vue 3, OpenVue components, Tailwind CSS, and DDEV.",
     "keywords": [
         "laravel",
-        "framework"
+        "starter-kit",
+        "inertia",
+        "vue",
+        "openvue",
+        "tailwindcss",
+        "ddev"
     ],
+    "homepage": "https://webtoucher.github.io/laravel-openvue-starter-kit-docs/",
     "license": "MIT",
+    "support": {
+        "issues": "https://github.com/webtoucher/laravel-openvue-starter-kit/issues",
+        "source": "https://github.com/webtoucher/laravel-openvue-starter-kit",
+        "docs": "https://webtoucher.github.io/laravel-openvue-starter-kit-docs/"
+    },
     "require": {
         "php": "^8.6",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/fortify": "^1.36",
         "laravel/framework": "^13.15",
+        "predis/predis": "^3.0",
         "spatie/laravel-data": "^4.14",
         "spatie/laravel-typescript-transformer": "^3.0"
     },
@@ -55,8 +67,7 @@
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
         ],
         "post-create-project-cmd": [
-            "@php artisan key:generate --ansi",
-            "@php artisan migrate --graceful --ansi"
+            "@php artisan key:generate --ansi"
         ],
         "analyse": "phpstan analyse --memory-limit=2G",
         "dev": [

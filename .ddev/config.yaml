@@ -1,5 +1,5 @@
-name: laravel-openvue-starter-kit
 type: laravel
+ddev_version_constraint: ">= 1.25.6"
 docroot: public
 php_version: "8.6"
 webserver_type: nginx-fpm
