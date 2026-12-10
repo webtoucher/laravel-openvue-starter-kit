@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Process;
 use RuntimeException;
 use Throwable;
 
@@ -286,11 +287,43 @@ class InstallCommand extends Command
         $this->setEnv('STARTER_KIT_EXAMPLES', 'true');
     }
 
+    private function installRedisDependency(): void
+    {
+        $manifest = json_decode(File::get(base_path('composer.json')), true, 512, JSON_THROW_ON_ERROR);
+
+        if (! is_array($manifest)) {
+            throw new RuntimeException('Invalid composer.json.');
+        }
+
+        $require = $manifest['require'] ?? [];
+
+        if (is_array($require) && isset($require['predis/predis'])) {
+            return;
+        }
+
+        $this->components->info('Installing predis/predis.');
+
+        $result = Process::path(base_path())
+            ->timeout(300)
+            ->run(['composer', 'require', 'predis/predis:^3.0', '--no-interaction', '--no-scripts']);
+
+        if ($result->failed()) {
+            $details = trim($result->errorOutput() . PHP_EOL . $result->output());
+
+            throw new RuntimeException(
+                'Unable to install predis/predis. Run "composer require predis/predis:^3.0" manually.'
+                . ($details !== '' ? PHP_EOL . $details : ''),
+            );
+        }
+    }
+
     /**
      * @param array<int, string> $usage
      */
     private function configureRedis(array $usage): void
     {
+        $this->installRedisDependency();
+
         $this->setEnv('STARTER_KIT_REDIS', 'true');
         $this->setEnv('REDIS_CLIENT', 'predis');
         $this->setEnv('REDIS_HOST', $this->isDdev() ? 'redis' : '127.0.0.1');
