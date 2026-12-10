@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+
+## Description: Control the Vite daemon
+## Usage: vite [start|stop|restart|status]
+## Example: "ddev vite status"
+## ExecRaw: true
+
+action="${1:-status}"
+
+case "$action" in
+    start|stop|restart|status)
+        exec supervisorctl "$action" webextradaemons:vite
+        ;;
+    *)
+        echo "Usage: ddev vite [start|stop|restart|status]" >&2
+        exit 1
+        ;;
+esac

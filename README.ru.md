@@ -39,8 +39,9 @@ ddev composer install
 ddev artisan key:generate
 ddev artisan app:install
 ddev npm install
-ddev npm run dev
 ```
+
+Vite запускается автоматически как демон DDEV после установки npm-зависимостей.
 
 Если Composer на хосте не установлен, создайте проект средствами DDEV:
 
@@ -51,7 +52,6 @@ ddev composer create-project webtoucher/laravel-openvue-starter-kit .
 ddev restart
 ddev artisan app:install
 ddev npm install
-ddev npm run dev
 ```
 
 Приложение доступно по адресу `https://<project>.ddev.site`, где `<project>` — имя каталога. Mailpit доступен по адресу `https://<project>.ddev.site:8026`.
@@ -87,4 +87,6 @@ ddev exec vendor/bin/pint   # Форматировать PHP-код
 ddev npm run build          # Собрать фронтенд
 ddev npm run typecheck      # Проверка типов TypeScript
 ddev npm run lint           # ESLint
+ddev vite restart           # Перезапустить Vite (или start, stop, status)
+ddev logs -s web -f         # Следить за логами контейнера, включая Vite
 ```

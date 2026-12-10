@@ -74,7 +74,7 @@
         "analyse": "phpstan analyse --memory-limit=2G",
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "npx concurrently -c \"#c4b5fd,#fb7185,#fdba74,#a3e635\" \"php artisan queue:listen --tries=1\" \"php artisan pail --timeout=0\" \"npm run dev\" \"php artisan typescript:transform --watch\" --names=queue,logs,vite,types"
+            "npx concurrently -c \"#c4b5fd,#fb7185,#a3e635\" \"php artisan queue:listen --tries=1\" \"php artisan pail --timeout=0\" \"php artisan typescript:transform --watch\" --names=queue,logs,types"
         ],
         "test": [
             "@php artisan config:clear --ansi",

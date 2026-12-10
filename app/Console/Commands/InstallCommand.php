@@ -456,7 +456,12 @@ class InstallCommand extends Command
         $this->newLine();
         $this->line('Next steps:');
         $this->line($this->isDdev() ? '  ddev npm install' : '  npm install');
-        $this->line($this->isDdev() ? '  ddev npm run dev' : '  npm run dev');
+
+        if ($this->isDdev()) {
+            $this->line('  Vite starts automatically as a DDEV daemon.');
+        } else {
+            $this->line('  npm run dev');
+        }
 
         if ($examples) {
             $this->line('  Open /examples after logging in.');
