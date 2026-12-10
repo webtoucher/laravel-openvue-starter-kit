@@ -31,7 +31,6 @@ PHP 8.6, PostgreSQL 18 и Node.js 24 работают внутри DDEV, поэ�
 ```bash
 composer create-project \
   --no-install --no-scripts --ignore-platform-reqs \
-  --repository='{"type":"vcs","url":"https://github.com/webtoucher/laravel-openvue-starter-kit.git"}' \
   webtoucher/laravel-openvue-starter-kit my-app
 cd my-app
 ddev start
@@ -48,16 +47,12 @@ ddev npm run dev
 ```bash
 mkdir my-app && cd my-app
 ddev config --project-type=laravel --docroot=public --php-version=8.6 --database=postgres:18
-ddev composer create-project \
-  --repository='{"type":"vcs","url":"https://github.com/webtoucher/laravel-openvue-starter-kit.git"}' \
-  webtoucher/laravel-openvue-starter-kit .
+ddev composer create-project webtoucher/laravel-openvue-starter-kit .
 ddev restart
 ddev artisan app:install
 ddev npm install
 ddev npm run dev
 ```
-
-Параметр `--repository` нужен только пока пакет не опубликован на Packagist.
 
 Приложение доступно по адресу `https://<project>.ddev.site`, где `<project>` — имя каталога. Mailpit доступен по адресу `https://<project>.ddev.site:8026`.
 

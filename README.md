@@ -31,7 +31,6 @@ Unpack the starter kit with Composer on the host, then install all dependencies 
 ```bash
 composer create-project \
   --no-install --no-scripts --ignore-platform-reqs \
-  --repository='{"type":"vcs","url":"https://github.com/webtoucher/laravel-openvue-starter-kit.git"}' \
   webtoucher/laravel-openvue-starter-kit my-app
 cd my-app
 ddev start
@@ -48,16 +47,12 @@ Alternatively, if Composer is not installed on the host, let DDEV create the pro
 ```bash
 mkdir my-app && cd my-app
 ddev config --project-type=laravel --docroot=public --php-version=8.6 --database=postgres:18
-ddev composer create-project \
-  --repository='{"type":"vcs","url":"https://github.com/webtoucher/laravel-openvue-starter-kit.git"}' \
-  webtoucher/laravel-openvue-starter-kit .
+ddev composer create-project webtoucher/laravel-openvue-starter-kit .
 ddev restart
 ddev artisan app:install
 ddev npm install
 ddev npm run dev
 ```
-
-The `--repository` option is only needed while the package is not available on Packagist.
 
 The application is available at `https://<project>.ddev.site`, where `<project>` is the directory name. Mailpit is available at `https://<project>.ddev.site:8026`.
 
