@@ -1,18 +1,16 @@
-# Laravel + OpenVue Starter Kit 1.1.2
+# Laravel + OpenVue Starter Kit 1.2.0
 
-This release adds optional feature installation and makes the starter kit available through Composer and Packagist.
+This release runs Vite as a supervised DDEV daemon and installs Predis only when Redis is enabled.
 
 ## Highlights
 
-- Interactive `app:install` command for optional example pages, Redis, and database migrations.
-- Flag-based installation for CI: `--examples`, `--redis`, `--redis-usage`, `--migrate`, `--no-interaction`, and `--force`.
-- Optional example component pages with routes, navigation entry, and feature tests.
-- Optional Redis integration through Predis, including a DDEV compose file.
-- `composer create-project` support with dependencies installed inside DDEV; no PHP 8.6 requirement on the host.
-- DDEV project name and hostname are derived from the project directory, so the starter kit works under any directory name.
-- Database migrations are no longer run automatically during `create-project`; `app:install` handles them.
-- Updated English and Russian documentation with installation flows and installer options.
-- Questions, suggestions, and bug reports are collected in GitHub Issues.
+- Vite starts automatically as a DDEV daemon after `ddev npm install`; no foreground terminal is required.
+- New `ddev vite` command with `start`, `stop`, `restart`, and `status` actions; without an argument it shows the daemon status.
+- Vite output is available in the web container logs through `ddev logs -s web -f`.
+- The daemon waits for `.env` and `node_modules/.bin/vite`, so a fresh DDEV start does not race application setup.
+- `ddev composer dev` no longer starts a second Vite process; it runs the queue listener, log viewer, and TypeScript transformer while Vite stays supervised.
+- `predis/predis` is no longer a base dependency. `app:install` adds it only when Redis is enabled, and Composer suggests it for manual Redis setups.
+- Updated English and Russian documentation with the daemon workflow and troubleshooting steps.
 
 ## Installation
 
@@ -27,8 +25,9 @@ ddev composer install
 ddev artisan key:generate
 ddev artisan app:install
 ddev npm install
-ddev npm run dev
 ```
+
+Vite starts automatically once the npm dependencies are installed.
 
 Alternatively, create the project entirely with DDEV:
 
@@ -39,7 +38,16 @@ ddev composer create-project webtoucher/laravel-openvue-starter-kit .
 ddev restart
 ddev artisan app:install
 ddev npm install
-ddev npm run dev
+```
+
+## Vite daemon
+
+```bash
+ddev vite status
+ddev vite start
+ddev vite stop
+ddev vite restart
+ddev logs -s web -f
 ```
 
 ## Installer options
@@ -52,11 +60,17 @@ ddev npm run dev
 | `--migrate` / `--no-migrate` | Run database migrations |
 | `--force` | Overwrite existing example files and Redis settings |
 
+## Upgrading from 1.1.x
+
+- Merge the `web_extra_daemons` block from `.ddev/config.yaml` and copy `.ddev/commands/web/vite` into the project.
+- Stop any foreground `ddev npm run dev` process and run `ddev restart`; check the result with `ddev vite status`.
+- If Redis is used with the Predis client, keep `predis/predis` installed or run `composer require predis/predis:^3.0`.
+
 ## Notes
 
 - DDEV 1.25.6 or newer is required.
 - When Redis is enabled in DDEV, run `ddev restart` afterwards to start the Redis service.
-- Existing 1.0.0 projects are not updated automatically; review the changes and merge them manually.
+- Existing 1.1.x projects are not updated automatically; review the changes and merge them manually.
 
 ## Stack
 
