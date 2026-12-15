@@ -61,7 +61,7 @@ The application is available at `https://<project>.ddev.site`, where `<project>`
 `ddev artisan app:install` prompts for the optional parts. Use flags to skip the prompts, for example in CI:
 
 ```bash
-ddev artisan app:install --examples --redis --redis-usage=cache,queue --octane --no-migrate --no-interaction
+ddev artisan app:install --examples --redis --redis-usage=cache,queue --octane --broadcasting --no-migrate --no-interaction
 ```
 
 | Option | Description |
@@ -70,10 +70,11 @@ ddev artisan app:install --examples --redis --redis-usage=cache,queue --octane -
 | `--redis` / `--no-redis` | Configure Redis |
 | `--redis-usage=cache,queue,sessions` | Redis features to enable; implies `--redis` |
 | `--octane` / `--no-octane` | Configure Laravel Octane with RoadRunner |
+| `--broadcasting` / `--no-broadcasting` | Configure broadcasting with Laravel Reverb |
 | `--migrate` / `--no-migrate` | Run database migrations |
-| `--force` | Overwrite existing example files, Redis, and Octane configuration |
+| `--force` | Overwrite existing example files, Redis, Octane, and broadcasting configuration |
 
-Without flags, the installer uses these defaults: no example pages, no Redis, no Octane, and migrations enabled. When Redis or Octane is enabled in DDEV, run `ddev restart` afterwards to start the Redis service and the Octane daemon and to apply the Octane Nginx configuration.
+Without flags, the installer uses these defaults: no example pages, no Redis, no Octane, no broadcasting, and migrations enabled. When Redis, Octane, or broadcasting is enabled in DDEV, run `ddev restart` afterwards to start the Redis service and the Octane and Reverb daemons and to apply the Octane Nginx configuration.
 
 ## Feedback
 
@@ -90,5 +91,6 @@ ddev npm run typecheck      # TypeScript type checking
 ddev npm run lint           # ESLint
 ddev vite restart           # Restart Vite (or use start, stop, status)
 ddev octane restart         # Restart Octane (or use start, stop, status)
-ddev logs -s web -f         # Follow container logs, including Vite and Octane
+ddev reverb restart         # Restart Reverb (or use start, stop, status)
+ddev logs -s web -f         # Follow container logs, including Vite, Octane, and Reverb
 ```

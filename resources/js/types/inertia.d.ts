@@ -12,6 +12,7 @@ export type SharedPageProps<T extends Record<string, unknown> = Record<string, u
     auth: AuthProps
     starterKit: {
         examples: boolean
+        broadcasting: boolean
     }
     queryParams: Record<string, string | string[]>;
     [key: string]: unknown

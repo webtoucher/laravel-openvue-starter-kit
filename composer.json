@@ -41,6 +41,7 @@
     },
     "suggest": {
         "laravel/octane": "Required when Laravel Octane is configured",
+        "laravel/reverb": "Required when broadcasting is configured",
         "predis/predis": "Required when Redis is configured with the Predis client"
     },
     "autoload": {

@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 
@@ -21,9 +22,11 @@ class InstallCommand extends Command
         {--redis-usage= : Comma-separated Redis usage: cache,queue,sessions}
         {--octane : Configure Laravel Octane with RoadRunner}
         {--no-octane : Do not configure Laravel Octane}
+        {--broadcasting : Configure broadcasting with Laravel Reverb}
+        {--no-broadcasting : Do not configure broadcasting}
         {--migrate : Run database migrations}
         {--no-migrate : Do not run database migrations}
-        {--force : Overwrite existing example files, Redis, and Octane configuration}';
+        {--force : Overwrite existing example files, Redis, Octane, and broadcasting configuration}';
 
     protected $description = 'Install optional starter kit features';
 
@@ -43,11 +46,34 @@ class InstallCommand extends Command
 
     private const DDEV_OCTANE_COMMAND = "bash -c 'until [ -f .env ] && [ -f vendor/autoload.php ] && [ -f rr ] && [ -f node_modules/chokidar/package.json ]; do sleep 2; done; exec php artisan octane:start --server=roadrunner --host=127.0.0.1 --port=8000 --rpc-port=6001 --watch --poll'";
 
+    /**
+     * @var array<string, string>
+     */
+    private const REVERB_PACKAGES = [
+        'laravel/reverb' => '^1.15',
+    ];
+
+    /**
+     * @var array<string, string>
+     */
+    private const BROADCASTING_NODE_PACKAGES = [
+        'laravel-echo' => '^2.6.3',
+        'pusher-js' => '^8.6.0',
+    ];
+
+    private const REVERB_HTTP_PORT = 8081;
+
+    private const REVERB_HTTPS_PORT = 8082;
+
+    private const DDEV_REVERB_COMMAND = "bash -c 'until [ -f .env ] && [ -f vendor/autoload.php ]; do sleep 2; done; exec php artisan reverb:start --host=0.0.0.0 --port=8080'";
+
     private bool $interactive = false;
 
     private bool $redisRestartRequired = false;
 
     private bool $octaneRestartRequired = false;
+
+    private bool $broadcastingRestartRequired = false;
 
     public function handle(): int
     {
@@ -61,7 +87,7 @@ class InstallCommand extends Command
             $this->components->warn('Non-interactive input detected; using defaults. Pass flags to override.');
         }
 
-        foreach ([['examples', 'no-examples'], ['redis', 'no-redis'], ['octane', 'no-octane'], ['migrate', 'no-migrate']] as [$positive, $negative]) {
+        foreach ([['examples', 'no-examples'], ['redis', 'no-redis'], ['octane', 'no-octane'], ['broadcasting', 'no-broadcasting'], ['migrate', 'no-migrate']] as [$positive, $negative]) {
             if ((bool) $this->option($positive) && (bool) $this->option($negative)) {
                 $this->components->error("Options --{$positive} and --{$negative} cannot be used together.");
 
@@ -79,6 +105,7 @@ class InstallCommand extends Command
         $examples = $this->booleanOption('examples', 'no-examples');
         $redis = $this->booleanOption('redis', 'no-redis');
         $octane = $this->booleanOption('octane', 'no-octane');
+        $broadcasting = $this->booleanOption('broadcasting', 'no-broadcasting');
         $migrate = $this->booleanOption('migrate', 'no-migrate');
 
         if ($usage !== []) {
@@ -96,6 +123,7 @@ class InstallCommand extends Command
         $examples = $this->resolveExamples($examples, $force);
         $redisUsage = $this->resolveRedis($redis, $usage, $force);
         $octane = $this->resolveOctane($octane, $force);
+        $broadcasting = $this->resolveBroadcasting($broadcasting, $force);
         $migrate = $this->resolveMigrations($migrate);
 
         try {
@@ -120,6 +148,13 @@ class InstallCommand extends Command
                 $this->components->info('Laravel Octane: skipped.');
             }
 
+            if ($broadcasting) {
+                $this->configureBroadcasting($force);
+                $this->components->info('Broadcasting configured with Laravel Reverb.');
+            } else {
+                $this->components->info('Broadcasting: skipped.');
+            }
+
             if ($migrate) {
                 if ($this->call('migrate', ['--force' => true]) !== self::SUCCESS) {
                     throw new RuntimeException('Database migrations failed.');
@@ -137,7 +172,7 @@ class InstallCommand extends Command
 
         $this->callSilently('config:clear');
 
-        $this->printSummary($examples, $redisUsage, $octane, $migrate);
+        $this->printSummary($examples, $redisUsage, $octane, $broadcasting, $migrate);
 
         return self::SUCCESS;
     }
@@ -299,6 +334,37 @@ class InstallCommand extends Command
         return true;
     }
 
+    private function resolveBroadcasting(?bool $broadcasting, bool $force): bool
+    {
+        if ($broadcasting === false) {
+            return false;
+        }
+
+        if ($broadcasting === null) {
+            if (! $this->interactive) {
+                return false;
+            }
+
+            $question = $this->broadcastingConfigured()
+                ? 'Laravel broadcasting is already configured. Reconfigure it?'
+                : 'Configure Laravel broadcasting with Reverb?';
+
+            return confirm($question, default: false);
+        }
+
+        if ($this->broadcastingConfigured() && ! $force) {
+            if ($this->interactive) {
+                return confirm('Laravel broadcasting is already configured. Overwrite the existing settings?', default: false);
+            }
+
+            $this->components->warn('Laravel broadcasting is already configured; skipping. Use --force to overwrite.');
+
+            return false;
+        }
+
+        return true;
+    }
+
     private function resolveMigrations(?bool $migrate): bool
     {
         if ($migrate !== null) {
@@ -426,6 +492,208 @@ class InstallCommand extends Command
             || $this->envValue('SESSION_DRIVER') === 'redis';
     }
 
+    private function broadcastingConfigured(): bool
+    {
+        return $this->envValue('STARTER_KIT_BROADCASTING') === 'true'
+            || $this->envValue('BROADCAST_CONNECTION') === 'reverb'
+            || File::exists(base_path('config/reverb.php'));
+    }
+
+    private function configureBroadcasting(bool $force): void
+    {
+        $this->installBroadcastingDependencies();
+        $this->discoverReverbPackage();
+        $this->installBroadcastingNodeDependencies();
+        $this->installBroadcastingApplication($force);
+        $this->configureBroadcastingEnvironment($force);
+
+        if (! $this->isDdev()) {
+            $this->components->warn('Laravel Reverb is not managed by DDEV. Start it with "php artisan reverb:start --host=0.0.0.0 --port=8080".');
+
+            return;
+        }
+
+        $this->configureBroadcastingDdev();
+        $this->broadcastingRestartRequired = true;
+    }
+
+    private function installBroadcastingDependencies(): void
+    {
+        $manifest = json_decode(File::get(base_path('composer.json')), true, 512, JSON_THROW_ON_ERROR);
+
+        if (! is_array($manifest)) {
+            throw new RuntimeException('Invalid composer.json.');
+        }
+
+        $require = $manifest['require'] ?? [];
+        $missing = [];
+
+        foreach (self::REVERB_PACKAGES as $package => $constraint) {
+            if (! is_array($require) || ! isset($require[$package])) {
+                $missing[] = $package . ':' . $constraint;
+            }
+        }
+
+        if ($missing === []) {
+            return;
+        }
+
+        $this->components->info('Installing Laravel Reverb.');
+
+        $manual = 'composer require ' . implode(' ', $missing) . ' --with-all-dependencies';
+
+        $this->runProcess(
+            array_merge(['composer', 'require'], $missing, ['--with-all-dependencies', '--no-interaction', '--no-scripts']),
+            600,
+            'Unable to install Laravel Reverb. Run "' . $manual . '" manually.',
+        );
+    }
+
+    private function discoverReverbPackage(): void
+    {
+        $this->runProcess(
+            [PHP_BINARY, 'artisan', 'package:discover', '--ansi'],
+            300,
+            'Unable to discover the Laravel Reverb package.',
+        );
+    }
+
+    private function installBroadcastingNodeDependencies(): void
+    {
+        $manifest = json_decode(File::get(base_path('package.json')), true, 512, JSON_THROW_ON_ERROR);
+
+        if (! is_array($manifest)) {
+            throw new RuntimeException('Invalid package.json.');
+        }
+
+        $installed = array_merge(
+            is_array($manifest['dependencies'] ?? null) ? $manifest['dependencies'] : [],
+            is_array($manifest['devDependencies'] ?? null) ? $manifest['devDependencies'] : [],
+        );
+        $missing = [];
+
+        foreach (self::BROADCASTING_NODE_PACKAGES as $package => $constraint) {
+            if (! isset($installed[$package])) {
+                $missing[] = $package . '@' . $constraint;
+            }
+        }
+
+        if ($missing === []) {
+            return;
+        }
+
+        $this->components->info('Installing Laravel Echo and Pusher.');
+
+        $manual = 'npm install --save-dev ' . implode(' ', $missing);
+
+        $this->runProcess(
+            array_merge(['npm', 'install', '--save-dev'], $missing, ['--no-audit', '--no-fund']),
+            600,
+            'Unable to install broadcasting JavaScript dependencies. Run "' . $manual . '" manually.',
+        );
+    }
+
+    private function installBroadcastingApplication(bool $force): void
+    {
+        $source = base_path('stubs/broadcasting');
+
+        if (! File::isDirectory($source)) {
+            throw new RuntimeException('Broadcasting stubs are missing at stubs/broadcasting.');
+        }
+
+        $files = [
+            'app/Support/BroadcastIdentity.php',
+            'app/Http/Controllers/Broadcasting/IdentityController.php',
+            'app/Http/Controllers/Broadcasting/AuthController.php',
+            'app/Events/ServerCommand.php',
+            'app/Console/Commands/BroadcastCommand.php',
+            'config/broadcasting.php',
+            'config/reverb.php',
+            'routes/broadcasting.php',
+            'resources/js/composables/useBroadcasting.ts',
+            'resources/js/pages/broadcasting/Index.vue',
+            'tests/Feature/BroadcastingTest.php',
+        ];
+
+        foreach ($files as $relativePath) {
+            $sourceFile = $source . '/' . $relativePath;
+
+            if (! File::exists($sourceFile)) {
+                throw new RuntimeException('Broadcasting stub is missing at stubs/broadcasting/' . $relativePath . '.');
+            }
+
+            $targetFile = base_path($relativePath);
+
+            if (File::exists($targetFile) && ! $force) {
+                continue;
+            }
+
+            File::ensureDirectoryExists(dirname($targetFile));
+
+            if (! File::copy($sourceFile, $targetFile)) {
+                throw new RuntimeException('Unable to install broadcasting file ' . $relativePath . '.');
+            }
+        }
+    }
+
+    private function configureBroadcastingEnvironment(bool $force): void
+    {
+        $appId = $this->existingOrGenerateEnv(
+            'REVERB_APP_ID',
+            static fn (): string => (string) random_int(100000, 999999),
+            $force,
+        );
+        $appKey = $this->existingOrGenerateEnv(
+            'REVERB_APP_KEY',
+            static fn (): string => Str::lower(Str::random(20)),
+            $force,
+        );
+        $appSecret = $this->existingOrGenerateEnv(
+            'REVERB_APP_SECRET',
+            static fn (): string => Str::lower(Str::random(20)),
+            $force,
+        );
+
+        $this->setEnv('REVERB_APP_ID', $appId);
+        $this->setEnv('REVERB_APP_KEY', $appKey);
+        $this->setEnv('REVERB_APP_SECRET', $appSecret);
+        $this->setEnv('REVERB_HOST', '127.0.0.1');
+        $this->setEnv('REVERB_PORT', '8080');
+        $this->setEnv('REVERB_SCHEME', 'http');
+        $this->setEnv('BROADCAST_CONNECTION', 'reverb');
+        $this->setEnv('STARTER_KIT_BROADCASTING', 'true');
+        $this->setEnv('VITE_REVERB_APP_KEY', '${REVERB_APP_KEY}');
+        $this->setEnv('VITE_REVERB_HOST', $this->isDdev() ? '${DDEV_PROJECT}.ddev.site' : 'localhost');
+        $this->setEnv('VITE_REVERB_PORT', $this->isDdev() ? (string) self::REVERB_HTTPS_PORT : '8080');
+        $this->setEnv('VITE_REVERB_SCHEME', $this->isDdev() ? 'https' : 'http');
+    }
+
+    /**
+     * @param callable(): string $generator
+     */
+    private function existingOrGenerateEnv(string $key, callable $generator, bool $force): string
+    {
+        $existing = $this->envValue($key);
+
+        if (! $force && $existing !== null && $existing !== '') {
+            return $existing;
+        }
+
+        return $generator();
+    }
+
+    private function configureBroadcastingDdev(): void
+    {
+        $this->addDdevWebExtraDaemon('reverb', self::DDEV_REVERB_COMMAND, '/var/www/html');
+        $this->addDdevConfigListEntry('web_extra_exposed_ports', 'reverb', [
+            '    - name: "reverb"',
+            '      container_port: 8080',
+            '      http_port: ' . self::REVERB_HTTP_PORT,
+            '      https_port: ' . self::REVERB_HTTPS_PORT,
+        ]);
+        $this->installDdevWebCommand('reverb');
+    }
+
     private function octaneConfigured(): bool
     {
         return $this->envValue('STARTER_KIT_OCTANE') === 'true'
@@ -536,10 +804,22 @@ class InstallCommand extends Command
     {
         $this->addDdevWebExtraDaemon('octane', self::DDEV_OCTANE_COMMAND, '/var/www/html');
         $this->installOctaneNginxConfig($force);
-        $this->installOctaneDdevCommand();
+        $this->installDdevWebCommand('octane');
     }
 
     private function addDdevWebExtraDaemon(string $name, string $command, string $directory): void
+    {
+        $this->addDdevConfigListEntry('web_extra_daemons', $name, [
+            '    - name: "' . $name . '"',
+            '      command: "' . str_replace('"', '\\"', $command) . '"',
+            '      directory: ' . $directory,
+        ]);
+    }
+
+    /**
+     * @param array<int, string> $entryLines
+     */
+    private function addDdevConfigListEntry(string $section, string $name, array $entryLines): void
     {
         $path = base_path('.ddev/config.yaml');
 
@@ -548,17 +828,6 @@ class InstallCommand extends Command
         }
 
         $content = File::get($path);
-
-        if (preg_match('/^\s*-\s*name:\s*["\']?' . preg_quote($name, '/') . '["\']?\s*$/m', $content) === 1) {
-            return;
-        }
-
-        $entryLines = [
-            '    - name: "' . $name . '"',
-            '      command: "' . str_replace('"', '\\"', $command) . '"',
-            '      directory: ' . $directory,
-        ];
-
         $lines = preg_split('/\R/', rtrim($content));
 
         if ($lines === false) {
@@ -568,13 +837,13 @@ class InstallCommand extends Command
         $header = null;
 
         foreach ($lines as $index => $line) {
-            if (preg_match('/^web_extra_daemons:\s*\[\s*\]\s*(?:#.*)?$/', $line) === 1) {
-                $lines[$index] = 'web_extra_daemons:';
+            if (preg_match('/^' . preg_quote($section, '/') . ':\s*\[\s*\]\s*(?:#.*)?$/', $line) === 1) {
+                $lines[$index] = $section . ':';
                 $header = $index;
                 break;
             }
 
-            if (preg_match('/^web_extra_daemons:\s*(?:#.*)?$/', $line) === 1) {
+            if (preg_match('/^' . preg_quote($section, '/') . ':\s*(?:#.*)?$/', $line) === 1) {
                 $header = $index;
                 break;
             }
@@ -582,19 +851,32 @@ class InstallCommand extends Command
 
         if ($header === null) {
             $lines[] = '';
-            $lines[] = 'web_extra_daemons:';
+            $lines[] = $section . ':';
             array_push($lines, ...$entryLines);
         } else {
-            $insertAt = $header + 1;
+            $blockEnd = count($lines);
 
             for ($index = $header + 1; $index < count($lines); $index++) {
                 $line = $lines[$index];
 
-                if ($line !== '' && ! str_starts_with($line, ' ')) {
+                if ($line !== '' && ! str_starts_with($line, ' ') && ! str_starts_with($line, '#')) {
+                    $blockEnd = $index;
                     break;
                 }
+            }
 
-                if (trim($line) !== '') {
+            $namePattern = '/^\s*-\s*name:\s*["\']?' . preg_quote($name, '/') . '["\']?\s*(?:#.*)?$/';
+
+            for ($index = $header + 1; $index < $blockEnd; $index++) {
+                if (preg_match($namePattern, $lines[$index]) === 1) {
+                    return;
+                }
+            }
+
+            $insertAt = $header + 1;
+
+            for ($index = $header + 1; $index < $blockEnd; $index++) {
+                if (trim($lines[$index]) !== '') {
                     $insertAt = $index + 1;
                 }
             }
@@ -636,23 +918,23 @@ class InstallCommand extends Command
         }
     }
 
-    private function installOctaneDdevCommand(): void
+    private function installDdevWebCommand(string $name): void
     {
-        $source = base_path('stubs/ddev/commands/web/octane');
+        $source = base_path('stubs/ddev/commands/web/' . $name);
 
         if (! File::exists($source)) {
-            throw new RuntimeException('Octane DDEV command stub is missing at stubs/ddev/commands/web/octane.');
+            throw new RuntimeException('DDEV command stub is missing at stubs/ddev/commands/web/' . $name . '.');
         }
 
-        $target = base_path('.ddev/commands/web/octane');
+        $target = base_path('.ddev/commands/web/' . $name);
         File::ensureDirectoryExists(dirname($target));
 
         if (! File::copy($source, $target)) {
-            throw new RuntimeException('Unable to install the Octane DDEV command.');
+            throw new RuntimeException('Unable to install the ' . $name . ' DDEV command.');
         }
 
         if (! chmod($target, 0755)) {
-            throw new RuntimeException('Unable to make the Octane DDEV command executable.');
+            throw new RuntimeException('Unable to make the ' . $name . ' DDEV command executable.');
         }
     }
 
@@ -739,13 +1021,14 @@ class InstallCommand extends Command
     /**
      * @param array<int, string>|null $redisUsage
      */
-    private function printSummary(bool $examples, ?array $redisUsage, bool $octane, bool $migrate): void
+    private function printSummary(bool $examples, ?array $redisUsage, bool $octane, bool $broadcasting, bool $migrate): void
     {
         $this->newLine();
         $this->components->info('Starter kit installation complete.');
         $this->line('  Examples: ' . ($examples ? 'installed' : 'skipped'));
         $this->line('  Redis: ' . ($redisUsage !== null ? implode(', ', $redisUsage) : 'skipped'));
         $this->line('  Octane: ' . ($octane ? 'roadrunner' : 'skipped'));
+        $this->line('  Broadcasting: ' . ($broadcasting ? 'reverb' : 'skipped'));
         $this->line('  Migrations: ' . ($migrate ? 'completed' : 'skipped'));
 
         if ($redisUsage !== null && in_array('sessions', $redisUsage, true)) {
@@ -753,14 +1036,31 @@ class InstallCommand extends Command
             $this->components->warn('Session driver changed to Redis; existing sessions will be invalidated.');
         }
 
-        if ($this->redisRestartRequired || $this->octaneRestartRequired) {
+        $restartServices = [];
+
+        if ($this->redisRestartRequired) {
+            $restartServices[] = 'Redis';
+        }
+
+        if ($this->octaneRestartRequired) {
+            $restartServices[] = 'Octane';
+        }
+
+        if ($this->broadcastingRestartRequired) {
+            $restartServices[] = 'Reverb';
+        }
+
+        if ($restartServices !== []) {
             $this->newLine();
 
-            $this->components->warn(match (true) {
-                $this->redisRestartRequired && $this->octaneRestartRequired => 'Run "ddev restart" to start Redis and Octane and apply the new environment and Nginx settings.',
-                $this->octaneRestartRequired => 'Run "ddev restart" to start Octane and apply the new environment and Nginx settings.',
-                default => 'Run "ddev restart" to start Redis and apply the new environment settings.',
-            });
+            $services = match (count($restartServices)) {
+                1 => $restartServices[0],
+                2 => $restartServices[0] . ' and ' . $restartServices[1],
+                default => implode(', ', array_slice($restartServices, 0, -1)) . ', and ' . end($restartServices),
+            };
+            $settings = $this->octaneRestartRequired ? 'environment and Nginx settings' : 'environment settings';
+
+            $this->components->warn('Run "ddev restart" to start ' . $services . ' and apply the new ' . $settings . '.');
         }
 
         $this->newLine();
@@ -773,12 +1073,24 @@ class InstallCommand extends Command
             if ($octane) {
                 $this->line('  Octane starts automatically as a DDEV daemon after ddev restart.');
             }
+
+            if ($broadcasting) {
+                $this->line('  Reverb starts automatically as a DDEV daemon after ddev restart.');
+            }
         } else {
             $this->line('  npm run dev');
 
             if ($octane) {
                 $this->line('  php artisan octane:start --server=roadrunner');
             }
+
+            if ($broadcasting) {
+                $this->line('  php artisan reverb:start --host=0.0.0.0 --port=8080');
+            }
+        }
+
+        if ($broadcasting) {
+            $this->line('  Open /broadcasting after logging in.');
         }
 
         if ($examples) {

@@ -1,6 +1,6 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { usePage, useForm } from '@inertiajs/vue3'
-import { LayoutGrid, House, Info, Settings, LogOut, ExternalLink, FileSearch, FolderGit2, Component } from '@lucide/vue'
+import { LayoutGrid, House, Info, Settings, LogOut, ExternalLink, FileSearch, FolderGit2, Component, Radio } from '@lucide/vue'
 import { MenuItem } from '@/types'
 import { route } from '@/utils/route'
 
@@ -34,6 +34,16 @@ export function useAppLayout() {
                 lucideIcon: Component,
                 route: '/examples',
                 active: currentRoute.value == 'examples.index',
+            })
+        }
+
+        if (page.props.starterKit?.broadcasting) {
+            items.push({
+                key: 'broadcasting',
+                label: 'Broadcasting',
+                lucideIcon: Radio,
+                route: '/broadcasting',
+                active: currentRoute.value == 'broadcasting.index',
             })
         }
 

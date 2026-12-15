@@ -19,4 +19,8 @@ if (file_exists(__DIR__ . '/examples.php')) {
     require __DIR__ . '/examples.php';
 }
 
+if (file_exists(__DIR__ . '/broadcasting.php')) {
+    require __DIR__ . '/broadcasting.php';
+}
+
 require __DIR__ . '/settings.php';
