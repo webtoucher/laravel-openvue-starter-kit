@@ -61,7 +61,7 @@ The application is available at `https://<project>.ddev.site`, where `<project>`
 `ddev artisan app:install` prompts for the optional parts. Use flags to skip the prompts, for example in CI:
 
 ```bash
-ddev artisan app:install --examples --redis --redis-usage=cache,queue --no-migrate --no-interaction
+ddev artisan app:install --examples --redis --redis-usage=cache,queue --octane --no-migrate --no-interaction
 ```
 
 | Option | Description |
@@ -69,10 +69,11 @@ ddev artisan app:install --examples --redis --redis-usage=cache,queue --no-migra
 | `--examples` / `--no-examples` | Install example component pages, routes, and tests |
 | `--redis` / `--no-redis` | Configure Redis |
 | `--redis-usage=cache,queue,sessions` | Redis features to enable; implies `--redis` |
+| `--octane` / `--no-octane` | Configure Laravel Octane with RoadRunner |
 | `--migrate` / `--no-migrate` | Run database migrations |
-| `--force` | Overwrite existing example files and Redis settings |
+| `--force` | Overwrite existing example files, Redis, and Octane configuration |
 
-Without flags, the installer uses these defaults: no example pages, no Redis, and migrations enabled. When Redis is enabled in DDEV, run `ddev restart` afterwards to start the Redis service.
+Without flags, the installer uses these defaults: no example pages, no Redis, no Octane, and migrations enabled. When Redis or Octane is enabled in DDEV, run `ddev restart` afterwards to start the Redis service and the Octane daemon and to apply the Octane Nginx configuration.
 
 ## Feedback
 
@@ -88,5 +89,6 @@ ddev npm run build          # Build frontend assets
 ddev npm run typecheck      # TypeScript type checking
 ddev npm run lint           # ESLint
 ddev vite restart           # Restart Vite (or use start, stop, status)
-ddev logs -s web -f         # Follow container logs, including Vite
+ddev octane restart         # Restart Octane (or use start, stop, status)
+ddev logs -s web -f         # Follow container logs, including Vite and Octane
 ```

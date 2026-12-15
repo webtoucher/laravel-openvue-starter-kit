@@ -40,6 +40,7 @@
         "phpunit/phpunit": "^13.0"
     },
     "suggest": {
+        "laravel/octane": "Required when Laravel Octane is configured",
         "predis/predis": "Required when Redis is configured with the Predis client"
     },
     "autoload": {

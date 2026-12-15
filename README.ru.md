@@ -61,7 +61,7 @@ ddev npm install
 Команда `ddev artisan app:install` спрашивает, какие необязательные части включить. Чтобы пропустить вопросы, используйте флаги, например в CI:
 
 ```bash
-ddev artisan app:install --examples --redis --redis-usage=cache,queue --no-migrate --no-interaction
+ddev artisan app:install --examples --redis --redis-usage=cache,queue --octane --no-migrate --no-interaction
 ```
 
 | Параметр | Описание |
@@ -69,10 +69,11 @@ ddev artisan app:install --examples --redis --redis-usage=cache,queue --no-migra
 | `--examples` / `--no-examples` | Установить примеры страниц с компонентами, маршруты и тесты |
 | `--redis` / `--no-redis` | Настроить Redis |
 | `--redis-usage=cache,queue,sessions` | Какие возможности Redis включить; подразумевает `--redis` |
+| `--octane` / `--no-octane` | Настроить Laravel Octane с RoadRunner |
 | `--migrate` / `--no-migrate` | Выполнить миграции базы данных |
-| `--force` | Перезаписать существующие примеры и настройки Redis |
+| `--force` | Перезаписать существующие примеры, настройки Redis и Octane |
 
-Без флагов установщик использует значения по умолчанию: без примеров, без Redis, миграции включены. Если Redis включён в DDEV, после установки выполните `ddev restart`, чтобы запустить сервис Redis.
+Без флагов установщик использует значения по умолчанию: без примеров, без Redis, без Octane, миграции включены. Если Redis или Octane включён в DDEV, после установки выполните `ddev restart`, чтобы запустить сервис Redis и демон Octane и применить конфигурацию Nginx для Octane.
 
 ## Обратная связь
 
@@ -88,5 +89,6 @@ ddev npm run build          # Собрать фронтенд
 ddev npm run typecheck      # Проверка типов TypeScript
 ddev npm run lint           # ESLint
 ddev vite restart           # Перезапустить Vite (или start, stop, status)
-ddev logs -s web -f         # Следить за логами контейнера, включая Vite
+ddev octane restart         # Перезапустить Octane (или start, stop, status)
+ddev logs -s web -f         # Следить за логами контейнера, включая Vite и Octane
 ```

@@ -4,7 +4,9 @@
 /public/build
 /public/fonts-manifest.dev.json
 /public/hot
+/.rr.yaml
 /public/storage
+/rr
 /storage/*.key
 /storage/pail
 /resources/js/actions

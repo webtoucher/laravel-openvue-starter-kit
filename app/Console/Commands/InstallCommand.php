@@ -19,9 +19,11 @@ class InstallCommand extends Command
         {--redis : Configure Redis}
         {--no-redis : Do not configure Redis}
         {--redis-usage= : Comma-separated Redis usage: cache,queue,sessions}
+        {--octane : Configure Laravel Octane with RoadRunner}
+        {--no-octane : Do not configure Laravel Octane}
         {--migrate : Run database migrations}
         {--no-migrate : Do not run database migrations}
-        {--force : Overwrite existing example files and Redis configuration}';
+        {--force : Overwrite existing example files, Redis, and Octane configuration}';
 
     protected $description = 'Install optional starter kit features';
 
@@ -30,9 +32,22 @@ class InstallCommand extends Command
      */
     private const REDIS_USAGES = ['cache', 'queue', 'sessions'];
 
+    /**
+     * @var array<string, string>
+     */
+    private const OCTANE_PACKAGES = [
+        'laravel/octane' => '^2.28',
+        'spiral/roadrunner-cli' => '^3.1',
+        'spiral/roadrunner-http' => '^4.2',
+    ];
+
+    private const DDEV_OCTANE_COMMAND = "bash -c 'until [ -f .env ] && [ -f vendor/autoload.php ] && [ -f rr ] && [ -f node_modules/chokidar/package.json ]; do sleep 2; done; exec php artisan octane:start --server=roadrunner --host=127.0.0.1 --port=8000 --rpc-port=6001 --watch --poll'";
+
     private bool $interactive = false;
 
     private bool $redisRestartRequired = false;
+
+    private bool $octaneRestartRequired = false;
 
     public function handle(): int
     {
@@ -46,7 +61,7 @@ class InstallCommand extends Command
             $this->components->warn('Non-interactive input detected; using defaults. Pass flags to override.');
         }
 
-        foreach ([['examples', 'no-examples'], ['redis', 'no-redis'], ['migrate', 'no-migrate']] as [$positive, $negative]) {
+        foreach ([['examples', 'no-examples'], ['redis', 'no-redis'], ['octane', 'no-octane'], ['migrate', 'no-migrate']] as [$positive, $negative]) {
             if ((bool) $this->option($positive) && (bool) $this->option($negative)) {
                 $this->components->error("Options --{$positive} and --{$negative} cannot be used together.");
 
@@ -63,6 +78,7 @@ class InstallCommand extends Command
 
         $examples = $this->booleanOption('examples', 'no-examples');
         $redis = $this->booleanOption('redis', 'no-redis');
+        $octane = $this->booleanOption('octane', 'no-octane');
         $migrate = $this->booleanOption('migrate', 'no-migrate');
 
         if ($usage !== []) {
@@ -79,6 +95,7 @@ class InstallCommand extends Command
 
         $examples = $this->resolveExamples($examples, $force);
         $redisUsage = $this->resolveRedis($redis, $usage, $force);
+        $octane = $this->resolveOctane($octane, $force);
         $migrate = $this->resolveMigrations($migrate);
 
         try {
@@ -94,6 +111,13 @@ class InstallCommand extends Command
                 $this->components->info('Redis configured for: ' . implode(', ', $redisUsage) . '.');
             } else {
                 $this->components->info('Redis: skipped.');
+            }
+
+            if ($octane) {
+                $this->configureOctane($force);
+                $this->components->info('Laravel Octane configured with RoadRunner.');
+            } else {
+                $this->components->info('Laravel Octane: skipped.');
             }
 
             if ($migrate) {
@@ -113,7 +137,7 @@ class InstallCommand extends Command
 
         $this->callSilently('config:clear');
 
-        $this->printSummary($examples, $redisUsage, $migrate);
+        $this->printSummary($examples, $redisUsage, $octane, $migrate);
 
         return self::SUCCESS;
     }
@@ -244,6 +268,37 @@ class InstallCommand extends Command
         return $usage;
     }
 
+    private function resolveOctane(?bool $octane, bool $force): bool
+    {
+        if ($octane === false) {
+            return false;
+        }
+
+        if ($octane === null) {
+            if (! $this->interactive) {
+                return false;
+            }
+
+            $question = $this->octaneConfigured()
+                ? 'Laravel Octane is already configured. Reconfigure it?'
+                : 'Configure Laravel Octane with RoadRunner?';
+
+            return confirm($question, default: false);
+        }
+
+        if ($this->octaneConfigured() && ! $force) {
+            if ($this->interactive) {
+                return confirm('Laravel Octane is already configured. Overwrite the existing settings?', default: false);
+            }
+
+            $this->components->warn('Laravel Octane is already configured; skipping. Use --force to overwrite.');
+
+            return false;
+        }
+
+        return true;
+    }
+
     private function resolveMigrations(?bool $migrate): bool
     {
         if ($migrate !== null) {
@@ -371,6 +426,255 @@ class InstallCommand extends Command
             || $this->envValue('SESSION_DRIVER') === 'redis';
     }
 
+    private function octaneConfigured(): bool
+    {
+        return $this->envValue('STARTER_KIT_OCTANE') === 'true'
+            || $this->envValue('OCTANE_SERVER') !== null
+            || File::exists(base_path('config/octane.php'));
+    }
+
+    private function configureOctane(bool $force): void
+    {
+        $this->installOctaneDependencies();
+        $this->discoverOctanePackages();
+        $this->installRoadRunnerBinary();
+        $this->installOctaneApplication($force);
+
+        $this->setEnv('STARTER_KIT_OCTANE', 'true');
+        $this->setEnv('OCTANE_SERVER', 'roadrunner');
+
+        if (! $this->isDdev()) {
+            $this->components->warn('Laravel Octane is not managed by DDEV. Start it with "php artisan octane:start --server=roadrunner".');
+
+            return;
+        }
+
+        $this->configureOctaneDdev($force);
+        $this->octaneRestartRequired = true;
+    }
+
+    private function installOctaneDependencies(): void
+    {
+        $manifest = json_decode(File::get(base_path('composer.json')), true, 512, JSON_THROW_ON_ERROR);
+
+        if (! is_array($manifest)) {
+            throw new RuntimeException('Invalid composer.json.');
+        }
+
+        $require = $manifest['require'] ?? [];
+        $missing = [];
+
+        foreach (self::OCTANE_PACKAGES as $package => $constraint) {
+            if (! is_array($require) || ! isset($require[$package])) {
+                $missing[] = $package . ':' . $constraint;
+            }
+        }
+
+        if ($missing === []) {
+            return;
+        }
+
+        $this->components->info('Installing Laravel Octane and RoadRunner packages.');
+
+        $manual = 'composer require ' . implode(' ', $missing) . ' --with-all-dependencies';
+
+        $this->runProcess(
+            array_merge(['composer', 'require'], $missing, ['--with-all-dependencies', '--no-interaction', '--no-scripts']),
+            600,
+            'Unable to install Laravel Octane dependencies. Run "' . $manual . '" manually.',
+        );
+    }
+
+    private function discoverOctanePackages(): void
+    {
+        $this->runProcess(
+            [PHP_BINARY, 'artisan', 'package:discover', '--ansi'],
+            300,
+            'Unable to discover the Laravel Octane package.',
+        );
+    }
+
+    private function installRoadRunnerBinary(): void
+    {
+        $binary = base_path('rr');
+
+        if (! File::exists($binary)) {
+            $this->components->info('Downloading the RoadRunner binary.');
+
+            $this->runProcess(
+                [PHP_BINARY, 'vendor/bin/rr', 'get-binary', '-n', '--no-config', '--ansi'],
+                600,
+                'Unable to download the RoadRunner binary. Run "vendor/bin/rr get-binary" manually.',
+            );
+        }
+
+        if (! File::exists($binary)) {
+            throw new RuntimeException('The RoadRunner binary was not created at rr.');
+        }
+
+        if (! is_executable($binary) && ! @chmod($binary, 0755)) {
+            throw new RuntimeException('Unable to make the RoadRunner binary executable.');
+        }
+    }
+
+    private function installOctaneApplication(bool $force): void
+    {
+        $command = [PHP_BINARY, 'artisan', 'octane:install', '--server=roadrunner', '--no-interaction'];
+
+        if ($force) {
+            $command[] = '--force';
+        }
+
+        $this->runProcess(
+            $command,
+            300,
+            'Unable to configure Laravel Octane. Run "php artisan octane:install --server=roadrunner" manually.',
+        );
+    }
+
+    private function configureOctaneDdev(bool $force): void
+    {
+        $this->addDdevWebExtraDaemon('octane', self::DDEV_OCTANE_COMMAND, '/var/www/html');
+        $this->installOctaneNginxConfig($force);
+        $this->installOctaneDdevCommand();
+    }
+
+    private function addDdevWebExtraDaemon(string $name, string $command, string $directory): void
+    {
+        $path = base_path('.ddev/config.yaml');
+
+        if (! File::exists($path)) {
+            throw new RuntimeException('DDEV configuration is missing at .ddev/config.yaml.');
+        }
+
+        $content = File::get($path);
+
+        if (preg_match('/^\s*-\s*name:\s*["\']?' . preg_quote($name, '/') . '["\']?\s*$/m', $content) === 1) {
+            return;
+        }
+
+        $entryLines = [
+            '    - name: "' . $name . '"',
+            '      command: "' . str_replace('"', '\\"', $command) . '"',
+            '      directory: ' . $directory,
+        ];
+
+        $lines = preg_split('/\R/', rtrim($content));
+
+        if ($lines === false) {
+            throw new RuntimeException('Unable to parse .ddev/config.yaml.');
+        }
+
+        $header = null;
+
+        foreach ($lines as $index => $line) {
+            if (preg_match('/^web_extra_daemons:\s*\[\s*\]\s*(?:#.*)?$/', $line) === 1) {
+                $lines[$index] = 'web_extra_daemons:';
+                $header = $index;
+                break;
+            }
+
+            if (preg_match('/^web_extra_daemons:\s*(?:#.*)?$/', $line) === 1) {
+                $header = $index;
+                break;
+            }
+        }
+
+        if ($header === null) {
+            $lines[] = '';
+            $lines[] = 'web_extra_daemons:';
+            array_push($lines, ...$entryLines);
+        } else {
+            $insertAt = $header + 1;
+
+            for ($index = $header + 1; $index < count($lines); $index++) {
+                $line = $lines[$index];
+
+                if ($line !== '' && ! str_starts_with($line, ' ')) {
+                    break;
+                }
+
+                if (trim($line) !== '') {
+                    $insertAt = $index + 1;
+                }
+            }
+
+            array_splice($lines, $insertAt, 0, $entryLines);
+        }
+
+        if (File::put($path, implode("\n", $lines) . "\n") === false) {
+            throw new RuntimeException('Unable to update .ddev/config.yaml.');
+        }
+    }
+
+    private function installOctaneNginxConfig(bool $force): void
+    {
+        $path = base_path('.ddev/nginx_full/nginx-site.conf');
+        $content = File::exists($path) ? File::get($path) : null;
+
+        if ($content !== null && str_contains($content, 'proxy_pass http://127.0.0.1:8000') && ! $force) {
+            return;
+        }
+
+        if ($content !== null && ! str_contains($content, '#ddev-generated') && ! $force) {
+            throw new RuntimeException(
+                'Custom Nginx configuration detected at .ddev/nginx_full/nginx-site.conf. '
+                . 'Add the Octane proxy manually or rerun with --force to replace it.',
+            );
+        }
+
+        $source = base_path('stubs/ddev/nginx-site.octane.conf');
+
+        if (! File::exists($source)) {
+            throw new RuntimeException('Octane Nginx stub is missing at stubs/ddev/nginx-site.octane.conf.');
+        }
+
+        File::ensureDirectoryExists(dirname($path));
+
+        if (! File::copy($source, $path)) {
+            throw new RuntimeException('Unable to install the Octane Nginx configuration.');
+        }
+    }
+
+    private function installOctaneDdevCommand(): void
+    {
+        $source = base_path('stubs/ddev/commands/web/octane');
+
+        if (! File::exists($source)) {
+            throw new RuntimeException('Octane DDEV command stub is missing at stubs/ddev/commands/web/octane.');
+        }
+
+        $target = base_path('.ddev/commands/web/octane');
+        File::ensureDirectoryExists(dirname($target));
+
+        if (! File::copy($source, $target)) {
+            throw new RuntimeException('Unable to install the Octane DDEV command.');
+        }
+
+        if (! chmod($target, 0755)) {
+            throw new RuntimeException('Unable to make the Octane DDEV command executable.');
+        }
+    }
+
+    /**
+     * @param array<int, string> $command
+     */
+    private function runProcess(array $command, int $timeout, string $errorMessage): void
+    {
+        $result = Process::path(base_path())
+            ->timeout($timeout)
+            ->run($command);
+
+        if ($result->failed()) {
+            $details = trim($result->errorOutput() . PHP_EOL . $result->output());
+
+            throw new RuntimeException(
+                $errorMessage
+                . ($details !== '' ? PHP_EOL . $details : ''),
+            );
+        }
+    }
+
     private function isDdev(): bool
     {
         return getenv('IS_DDEV_PROJECT') === 'true' || getenv('DDEV_PROJECT') !== false;
@@ -435,12 +739,13 @@ class InstallCommand extends Command
     /**
      * @param array<int, string>|null $redisUsage
      */
-    private function printSummary(bool $examples, ?array $redisUsage, bool $migrate): void
+    private function printSummary(bool $examples, ?array $redisUsage, bool $octane, bool $migrate): void
     {
         $this->newLine();
         $this->components->info('Starter kit installation complete.');
         $this->line('  Examples: ' . ($examples ? 'installed' : 'skipped'));
         $this->line('  Redis: ' . ($redisUsage !== null ? implode(', ', $redisUsage) : 'skipped'));
+        $this->line('  Octane: ' . ($octane ? 'roadrunner' : 'skipped'));
         $this->line('  Migrations: ' . ($migrate ? 'completed' : 'skipped'));
 
         if ($redisUsage !== null && in_array('sessions', $redisUsage, true)) {
@@ -448,9 +753,14 @@ class InstallCommand extends Command
             $this->components->warn('Session driver changed to Redis; existing sessions will be invalidated.');
         }
 
-        if ($this->redisRestartRequired) {
+        if ($this->redisRestartRequired || $this->octaneRestartRequired) {
             $this->newLine();
-            $this->components->warn('Run "ddev restart" to start Redis and apply the new environment settings.');
+
+            $this->components->warn(match (true) {
+                $this->redisRestartRequired && $this->octaneRestartRequired => 'Run "ddev restart" to start Redis and Octane and apply the new environment and Nginx settings.',
+                $this->octaneRestartRequired => 'Run "ddev restart" to start Octane and apply the new environment and Nginx settings.',
+                default => 'Run "ddev restart" to start Redis and apply the new environment settings.',
+            });
         }
 
         $this->newLine();
@@ -459,8 +769,16 @@ class InstallCommand extends Command
 
         if ($this->isDdev()) {
             $this->line('  Vite starts automatically as a DDEV daemon.');
+
+            if ($octane) {
+                $this->line('  Octane starts automatically as a DDEV daemon after ddev restart.');
+            }
         } else {
             $this->line('  npm run dev');
+
+            if ($octane) {
+                $this->line('  php artisan octane:start --server=roadrunner');
+            }
         }
 
         if ($examples) {

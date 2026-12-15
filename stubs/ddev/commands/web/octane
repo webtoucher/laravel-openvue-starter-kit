@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+
+## Description: Control the Laravel Octane daemon
+## Usage: octane [start|stop|restart|status]
+## Example: "ddev octane status"
+## ExecRaw: true
+
+action="${1:-status}"
+
+case "$action" in
+    start|stop|restart|status)
+        exec supervisorctl "$action" webextradaemons:octane
+        ;;
+    *)
+        echo "Usage: ddev octane [start|stop|restart|status]" >&2
+        exit 1
+        ;;
+esac
