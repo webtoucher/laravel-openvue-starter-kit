@@ -1,16 +1,17 @@
-# Laravel + OpenVue Starter Kit 1.2.0
+# Laravel + OpenVue Starter Kit 1.3.0
 
-This release runs Vite as a supervised DDEV daemon and installs Predis only when Redis is enabled.
+This release adds optional Laravel Octane support with RoadRunner and fixes tracking of files installed by `app:install`.
 
 ## Highlights
 
-- Vite starts automatically as a DDEV daemon after `ddev npm install`; no foreground terminal is required.
-- New `ddev vite` command with `start`, `stop`, `restart`, and `status` actions; without an argument it shows the daemon status.
-- Vite output is available in the web container logs through `ddev logs -s web -f`.
-- The daemon waits for `.env` and `node_modules/.bin/vite`, so a fresh DDEV start does not race application setup.
-- `ddev composer dev` no longer starts a second Vite process; it runs the queue listener, log viewer, and TypeScript transformer while Vite stays supervised.
-- `predis/predis` is no longer a base dependency. `app:install` adds it only when Redis is enabled, and Composer suggests it for manual Redis setups.
-- Updated English and Russian documentation with the daemon workflow and troubleshooting steps.
+- Optional Laravel Octane with RoadRunner through `app:install`, including interactive selection and `--octane` / `--no-octane` flags.
+- In DDEV, Octane runs as a supervised web extra daemon next to Vite, with `--watch --poll` reloading and a project-owned Nginx configuration that serves static files directly and proxies dynamic requests to RoadRunner.
+- New `ddev octane` command with `start`, `stop`, `restart`, and `status` actions; without an argument it shows the daemon status.
+- Octane output is available in the web container logs through `ddev logs -s web -f`.
+- The installer downloads the RoadRunner binary to `rr`, sets `OCTANE_SERVER=roadrunner`, and ignores `rr` and `.rr.yaml` in generated projects.
+- `--force` overwrites existing example files, Redis settings, and Octane configuration.
+- Installed example pages, example routes and tests, and the Redis compose file are no longer ignored by Git in generated projects.
+- Updated English and Russian documentation with Octane commands and production notes.
 
 ## Installation
 
@@ -40,13 +41,13 @@ ddev artisan app:install
 ddev npm install
 ```
 
-## Vite daemon
+## Octane
 
 ```bash
-ddev vite status
-ddev vite start
-ddev vite stop
-ddev vite restart
+ddev octane status
+ddev octane start
+ddev octane stop
+ddev octane restart
 ddev logs -s web -f
 ```
 
@@ -57,20 +58,21 @@ ddev logs -s web -f
 | `--examples` / `--no-examples` | Install example component pages, routes, and tests |
 | `--redis` / `--no-redis` | Configure Redis |
 | `--redis-usage=cache,queue,sessions` | Redis features to enable; implies `--redis` |
+| `--octane` / `--no-octane` | Configure Laravel Octane with RoadRunner |
 | `--migrate` / `--no-migrate` | Run database migrations |
-| `--force` | Overwrite existing example files and Redis settings |
+| `--force` | Overwrite existing example files, Redis, and Octane configuration |
 
-## Upgrading from 1.1.x
+## Upgrading from 1.2.x
 
-- Merge the `web_extra_daemons` block from `.ddev/config.yaml` and copy `.ddev/commands/web/vite` into the project.
-- Stop any foreground `ddev npm run dev` process and run `ddev restart`; check the result with `ddev vite status`.
-- If Redis is used with the Predis client, keep `predis/predis` installed or run `composer require predis/predis:^3.0`.
+- To enable Octane in an existing project, run `ddev artisan app:install --octane` (or select it during `ddev artisan app:install`), then run `ddev restart`.
+- The installer adds the Octane daemon and Nginx configuration in `.ddev`, the `ddev octane` command, and the RoadRunner binary. Use `--force` only if you want to overwrite an existing custom Nginx configuration.
+- Remove the installed-file entries from `.gitignore` if you want Git to track example pages, example tests, and the Redis compose file.
+- Existing 1.2.x projects are not updated automatically; review the changes and merge them manually.
 
 ## Notes
 
 - DDEV 1.25.6 or newer is required.
-- When Redis is enabled in DDEV, run `ddev restart` afterwards to start the Redis service.
-- Existing 1.1.x projects are not updated automatically; review the changes and merge them manually.
+- When Redis or Octane is enabled in DDEV, run `ddev restart` afterwards.
 
 ## Stack
 
@@ -83,6 +85,7 @@ ddev logs -s web -f
 - PHP 8.6
 - Node.js 24
 - DDEV
+- RoadRunner (optional, Laravel Octane)
 
 ## Documentation
 
