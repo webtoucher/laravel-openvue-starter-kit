@@ -1,17 +1,20 @@
-# Laravel + OpenVue Starter Kit 1.3.0
+# Laravel + OpenVue Starter Kit 1.4.0
 
-This release adds optional Laravel Octane support with RoadRunner and fixes tracking of files installed by `app:install`.
+This release adds optional broadcasting with Laravel Reverb, including built-in `message` and `kick` server commands.
 
 ## Highlights
 
-- Optional Laravel Octane with RoadRunner through `app:install`, including interactive selection and `--octane` / `--no-octane` flags.
-- In DDEV, Octane runs as a supervised web extra daemon next to Vite, with `--watch --poll` reloading and a project-owned Nginx configuration that serves static files directly and proxies dynamic requests to RoadRunner.
-- New `ddev octane` command with `start`, `stop`, `restart`, and `status` actions; without an argument it shows the daemon status.
-- Octane output is available in the web container logs through `ddev logs -s web -f`.
-- The installer downloads the RoadRunner binary to `rr`, sets `OCTANE_SERVER=roadrunner`, and ignores `rr` and `.rr.yaml` in generated projects.
-- `--force` overwrites existing example files, Redis settings, and Octane configuration.
-- Installed example pages, example routes and tests, and the Redis compose file are no longer ignored by Git in generated projects.
-- Updated English and Russian documentation with Octane commands and production notes.
+- Optional broadcasting through `app:install`, including interactive selection and `--broadcasting` / `--no-broadcasting` flags.
+- Built-in server commands for all connected clients, all tabs of one browser, or a single tab:
+  - `message` shows a toast with a title and text.
+  - `kick` logs the target user out and redirects them to the login page.
+- New `/broadcasting` page that shows the browser and tab IDs, example commands, and received commands in real time.
+- `app:broadcast` command with `--global`, `--browser`, `--tab`, and `--payload` options; `message` also accepts `--title` and `--text`.
+- Signed browser cookie and per-tab token authorization for private browser and tab channels, without requiring an authenticated user for channel authorization.
+- Laravel Echo and Pusher JS integration through the `useBroadcasting` composable.
+- In DDEV, Reverb runs as a supervised web extra daemon next to Vite and Octane, with HTTPS port `8082` and a new `ddev reverb` command with `start`, `stop`, `restart`, and `status` actions.
+- `--force` overwrites existing example files, Redis, Octane, and broadcasting configuration.
+- Updated English and Russian documentation with broadcasting setup, commands, and production notes.
 
 ## Installation
 
@@ -41,13 +44,26 @@ ddev artisan app:install
 ddev npm install
 ```
 
-## Octane
+## Broadcasting
+
+Open `/broadcasting` in each client to connect and find its browser and tab IDs.
 
 ```bash
-ddev octane status
-ddev octane start
-ddev octane stop
-ddev octane restart
+ddev artisan app:broadcast ping
+ddev artisan app:broadcast highlight --browser=<browser-id>
+ddev artisan app:broadcast focus --tab=<tab-id>
+
+ddev artisan app:broadcast message --title="Maintenance" --text="The application will restart shortly." --browser=<browser-id>
+ddev artisan app:broadcast kick --tab=<tab-id>
+```
+
+Without a target option, a command is sent to all connected clients. The `message` command also accepts title and text in the JSON payload with `--payload='{"title":"...","text":"..."}'`.
+
+```bash
+ddev reverb status
+ddev reverb start
+ddev reverb stop
+ddev reverb restart
 ddev logs -s web -f
 ```
 
@@ -59,20 +75,23 @@ ddev logs -s web -f
 | `--redis` / `--no-redis` | Configure Redis |
 | `--redis-usage=cache,queue,sessions` | Redis features to enable; implies `--redis` |
 | `--octane` / `--no-octane` | Configure Laravel Octane with RoadRunner |
+| `--broadcasting` / `--no-broadcasting` | Configure broadcasting with Laravel Reverb |
 | `--migrate` / `--no-migrate` | Run database migrations |
-| `--force` | Overwrite existing example files, Redis, and Octane configuration |
+| `--force` | Overwrite existing example files, Redis, Octane, and broadcasting configuration |
 
-## Upgrading from 1.2.x
+## Upgrading from 1.3.x
 
-- To enable Octane in an existing project, run `ddev artisan app:install --octane` (or select it during `ddev artisan app:install`), then run `ddev restart`.
-- The installer adds the Octane daemon and Nginx configuration in `.ddev`, the `ddev octane` command, and the RoadRunner binary. Use `--force` only if you want to overwrite an existing custom Nginx configuration.
-- Remove the installed-file entries from `.gitignore` if you want Git to track example pages, example tests, and the Redis compose file.
-- Existing 1.2.x projects are not updated automatically; review the changes and merge them manually.
+- To enable broadcasting in an existing project, run `ddev artisan app:install --broadcasting` (or select it during `ddev artisan app:install`), then run `ddev restart`.
+- The installer adds Laravel Reverb, Laravel Echo, and Pusher JS dependencies, broadcasting configuration and routes, the broadcasting page, the `app:broadcast` command, the `ServerCommand` event, and the `useBroadcasting` composable.
+- In DDEV, the installer also adds the Reverb daemon, the exposed HTTPS port, and the `ddev reverb` command.
+- Use `--force` only if you want to overwrite existing broadcasting files and configuration.
+- Existing 1.3.x projects are not updated automatically; review the changes and merge them manually.
 
 ## Notes
 
 - DDEV 1.25.6 or newer is required.
-- When Redis or Octane is enabled in DDEV, run `ddev restart` afterwards.
+- When Redis, Octane, or broadcasting is enabled in DDEV, run `ddev restart` afterwards.
+- Commands are delivered only while the broadcasting page is open; received commands are not stored.
 
 ## Stack
 
@@ -86,6 +105,7 @@ ddev logs -s web -f
 - Node.js 24
 - DDEV
 - RoadRunner (optional, Laravel Octane)
+- Laravel Reverb (optional, broadcasting)
 
 ## Documentation
 
