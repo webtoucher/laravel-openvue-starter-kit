@@ -1,4 +1,5 @@
 import { onMounted, onUnmounted, ref } from 'vue'
+import { useToast } from 'openvue/usetoast'
 
 export type BroadcastScope = 'global' | 'browser' | 'tab'
 
@@ -43,6 +44,7 @@ const STORAGE_KEY = 'broadcasting.identity'
 let echo: BroadcastEchoClient | null = null
 let currentIdentity: BroadcastIdentity | null = null
 let messageId = 0
+let loggingOut = false
 
 function envString(name: string, fallback = ''): string {
     const value = import.meta.env[name] as unknown
@@ -193,6 +195,46 @@ async function loadEcho(): Promise<BroadcastEchoClient> {
     return echo
 }
 
+function toToastContent(payload: unknown): { title: string; text: string } | null {
+    if (typeof payload !== 'object' || payload === null) {
+        return null
+    }
+
+    const data = payload as Record<string, unknown>
+
+    if (typeof data.title !== 'string' || typeof data.text !== 'string') {
+        return null
+    }
+
+    const title = data.title.trim()
+    const text = data.text.trim()
+
+    if (title === '' || text === '') {
+        return null
+    }
+
+    return { title, text }
+}
+
+async function logoutAndRedirect(): Promise<void> {
+    if (loggingOut) {
+        return
+    }
+
+    loggingOut = true
+
+    await fetch('/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+            'X-CSRF-TOKEN': csrfToken(),
+        },
+        redirect: 'manual',
+    }).catch(() => undefined)
+
+    window.location.assign('/login')
+}
+
 function toMessage(scope: BroadcastScope, raw: unknown): BroadcastMessage | null {
     if (typeof raw !== 'object' || raw === null || ! ('command' in raw)) {
         return null
@@ -215,6 +257,7 @@ function toMessage(scope: BroadcastScope, raw: unknown): BroadcastMessage | null
 }
 
 export function useBroadcasting() {
+    const toast = useToast()
     const identity = ref<BroadcastIdentity | null>(null)
     const messages = ref<BroadcastMessage[]>([])
     const error = ref<string | null>(null)
@@ -231,6 +274,23 @@ export function useBroadcasting() {
 
         if (messages.value.length > 50) {
             messages.value.length = 50
+        }
+
+        if (message.command === 'message') {
+            const content = toToastContent(message.payload)
+
+            if (content) {
+                toast.add({
+                    severity: 'info',
+                    summary: content.title,
+                    detail: content.text,
+                    life: 5000,
+                })
+            }
+        }
+
+        if (message.command === 'kick') {
+            void logoutAndRedirect()
         }
     }
 

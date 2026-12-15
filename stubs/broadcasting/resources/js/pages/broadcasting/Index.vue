@@ -80,6 +80,14 @@ const scopeSeverities: Record<BroadcastScope, 'secondary' | 'info' | 'success'> 
                                 <span class="text-muted-color">This tab:</span>
                                 <code class="overflow-auto">ddev artisan app:broadcast focus --tab={{ identity.tabId }}</code>
                             </div>
+                            <div class="flex flex-col gap-1">
+                                <span class="text-muted-color">Message all clients:</span>
+                                <code class="overflow-auto">ddev artisan app:broadcast message --title="Notice" --text="Hello from the server"</code>
+                            </div>
+                            <div class="flex flex-col gap-1">
+                                <span class="text-muted-color">Kick this tab:</span>
+                                <code class="overflow-auto">ddev artisan app:broadcast kick --tab={{ identity.tabId }}</code>
+                            </div>
                         </div>
                     </div>
                     <p

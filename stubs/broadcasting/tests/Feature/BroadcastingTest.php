@@ -206,6 +206,41 @@ class BroadcastingTest extends TestCase
             return $event->command === 'focus'
                 && (string) $event->broadcastOn() === 'private-' . BroadcastIdentity::tabChannel($tabId);
         });
+
+        $this->artisan('app:broadcast', [
+            'name' => 'kick',
+            '--tab' => $tabId,
+        ])->assertExitCode(Command::SUCCESS);
+
+        Event::assertDispatched(ServerCommand::class, function (ServerCommand $event) use ($tabId): bool {
+            return $event->command === 'kick'
+                && $event->payload === []
+                && (string) $event->broadcastOn() === 'private-' . BroadcastIdentity::tabChannel($tabId);
+        });
+
+        $this->artisan('app:broadcast', [
+            'name' => 'message',
+            '--title' => ' Maintenance ',
+            '--text' => ' Restarting soon ',
+            '--browser' => $browserId,
+        ])->assertExitCode(Command::SUCCESS);
+
+        Event::assertDispatched(ServerCommand::class, function (ServerCommand $event) use ($browserId): bool {
+            return $event->command === 'message'
+                && $event->payload === ['title' => 'Maintenance', 'text' => 'Restarting soon']
+                && (string) $event->broadcastOn() === 'private-' . BroadcastIdentity::browserChannel($browserId);
+        });
+
+        $this->artisan('app:broadcast', [
+            'name' => 'message',
+            '--payload' => '{"title":"Notice","text":"From payload"}',
+        ])->assertExitCode(Command::SUCCESS);
+
+        Event::assertDispatched(ServerCommand::class, function (ServerCommand $event): bool {
+            return $event->command === 'message'
+                && $event->payload === ['title' => 'Notice', 'text' => 'From payload']
+                && (string) $event->broadcastOn() === BroadcastIdentity::globalChannel();
+        });
     }
 
     public function test_broadcast_command_validates_options(): void
@@ -225,5 +260,25 @@ class BroadcastingTest extends TestCase
             'name' => 'ping',
             '--payload' => 'invalid',
         ])->expectsOutputToContain('The --payload option must be valid JSON.')->assertExitCode(Command::INVALID);
+
+        $this->artisan('app:broadcast', [
+            'name' => 'message',
+        ])->expectsOutputToContain('The message command requires non-empty title and text.')->assertExitCode(Command::INVALID);
+
+        $this->artisan('app:broadcast', [
+            'name' => 'message',
+            '--title' => 'Title',
+        ])->expectsOutputToContain('The --title and --text options must be used together.')->assertExitCode(Command::INVALID);
+
+        $this->artisan('app:broadcast', [
+            'name' => 'message',
+            '--payload' => '{"title":"Title"}',
+        ])->expectsOutputToContain('The message command requires non-empty title and text.')->assertExitCode(Command::INVALID);
+
+        $this->artisan('app:broadcast', [
+            'name' => 'ping',
+            '--title' => 'Title',
+            '--text' => 'Text',
+        ])->expectsOutputToContain('The --title and --text options can only be used with the message command.')->assertExitCode(Command::INVALID);
     }
 }

@@ -13,6 +13,8 @@ class BroadcastCommand extends Command
     protected $signature = 'app:broadcast
         {name : Command name to broadcast}
         {--payload= : JSON payload to send with the command}
+        {--title= : Toast title for the message command}
+        {--text= : Toast text for the message command}
         {--global : Send to all connected clients}
         {--browser= : Send to all tabs of a browser ID}
         {--tab= : Send to a specific tab ID}';
@@ -48,6 +50,40 @@ class BroadcastCommand extends Command
             }
 
             $payload = $decoded;
+        }
+
+        $titleOption = $this->option('title');
+        $textOption = $this->option('text');
+        $title = is_string($titleOption) ? $titleOption : null;
+        $text = is_string($textOption) ? $textOption : null;
+
+        if ($name === 'message') {
+            if ($title !== null || $text !== null) {
+                if ($title === null || $text === null) {
+                    $this->components->error('The --title and --text options must be used together.');
+
+                    return self::INVALID;
+                }
+
+                $payload['title'] = $title;
+                $payload['text'] = $text;
+            }
+
+            $payloadTitle = $payload['title'] ?? null;
+            $payloadText = $payload['text'] ?? null;
+
+            if (! is_string($payloadTitle) || trim($payloadTitle) === '' || ! is_string($payloadText) || trim($payloadText) === '') {
+                $this->components->error('The message command requires non-empty title and text.');
+
+                return self::INVALID;
+            }
+
+            $payload['title'] = trim($payloadTitle);
+            $payload['text'] = trim($payloadText);
+        } elseif ($title !== null || $text !== null) {
+            $this->components->error('The --title and --text options can only be used with the message command.');
+
+            return self::INVALID;
         }
 
         $browserOption = $this->option('browser');
