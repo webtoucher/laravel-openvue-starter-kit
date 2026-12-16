@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { defineConfig, loadEnv } from 'vite'
 import laravel from 'laravel-vite-plugin'
 import { google } from 'laravel-vite-plugin/fonts'
@@ -5,6 +7,10 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from "@tailwindcss/vite"
 import Components from 'unplugin-vue-components/vite'
 import { PrimeVueResolver as OpenVueResolver } from '@openvue/auto-import-resolver'
+
+// Auto-imported components are discovered lazily, so Vite would reload the page
+// on first visit to pre-bundle them. Pre-bundle the libraries in dev to avoid it.
+const openVueDeps = ['openvue/*', '@openvue/themes/*']
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -15,8 +21,14 @@ export default defineConfig(({ mode }) => {
     // DDEV terminates TLS on the exposed port and proxies HTTP to Vite,
     // so the browser must still connect to HMR over wss.
     const hmrProtocol = env.APP_URL?.startsWith('https://') ? 'wss' : 'ws'
+    const broadcastingDeps = ['laravel-echo', 'pusher-js'].filter((dep) =>
+        existsSync(resolve(process.cwd(), 'node_modules', dep)),
+    )
 
     return {
+        optimizeDeps: {
+            include: [...openVueDeps, ...broadcastingDeps],
+        },
         plugins: [
             laravel({
                 input: 'resources/js/app.ts',
