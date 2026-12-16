@@ -71,12 +71,13 @@ ddev artisan app:install --examples --redis --redis-usage=cache,queue --octane -
 | `--examples` / `--no-examples` | Install example component pages, routes, and tests |
 | `--redis` / `--no-redis` | Configure Redis |
 | `--redis-usage=cache,queue,sessions` | Redis features to enable; implies `--redis` |
+| `--font-subsets=latin,cyrillic` | Inter font subsets to load |
 | `--octane` / `--no-octane` | Configure Laravel Octane with RoadRunner |
 | `--broadcasting` / `--no-broadcasting` | Configure broadcasting with Laravel Reverb |
 | `--migrate` / `--no-migrate` | Run database migrations |
 | `--force` | Overwrite existing example files, Redis, Octane, and broadcasting configuration |
 
-Without flags, the installer uses these defaults: no example pages, no Redis, no Octane, no broadcasting, and migrations enabled. When Redis, Octane, or broadcasting is enabled in DDEV, run `ddev restart` afterwards to start the Redis service and the Octane and Reverb daemons and to apply the Octane Nginx configuration.
+Without flags, the installer uses these defaults: no example pages, the `latin` Inter subset, no Redis, no Octane, no broadcasting, and migrations enabled. When Redis, Octane, or broadcasting is enabled in DDEV, run `ddev restart` afterwards to start the Redis service and the Octane and Reverb daemons and to apply the Octane Nginx configuration.
 
 ## Feedback
 

@@ -71,12 +71,13 @@ ddev artisan app:install --examples --redis --redis-usage=cache,queue --octane -
 | `--examples` / `--no-examples` | Установить примеры страниц с компонентами, маршруты и тесты |
 | `--redis` / `--no-redis` | Настроить Redis |
 | `--redis-usage=cache,queue,sessions` | Какие возможности Redis включить; подразумевает `--redis` |
+| `--font-subsets=latin,cyrillic` | Наборы символов шрифта Inter |
 | `--octane` / `--no-octane` | Настроить Laravel Octane с RoadRunner |
 | `--broadcasting` / `--no-broadcasting` | Настроить Broadcasting с Laravel Reverb |
 | `--migrate` / `--no-migrate` | Выполнить миграции базы данных |
 | `--force` | Перезаписать существующие примеры, настройки Redis, Octane и Broadcasting |
 
-Без флагов установщик использует значения по умолчанию: без примеров, без Redis, без Octane, без Broadcasting, миграции включены. Если Redis, Octane или Broadcasting включён в DDEV, после установки выполните `ddev restart`, чтобы запустить сервис Redis, демоны Octane и Reverb и применить конфигурацию Nginx для Octane.
+Без флагов установщик использует значения по умолчанию: без примеров, набор `latin` шрифта Inter, без Redis, без Octane, без Broadcasting, миграции включены. Если Redis, Octane или Broadcasting включён в DDEV, после установки выполните `ddev restart`, чтобы запустить сервис Redis, демоны Octane и Reverb и применить конфигурацию Nginx для Octane.
 
 ## Обратная связь
 

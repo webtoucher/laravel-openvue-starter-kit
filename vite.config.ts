@@ -24,6 +24,10 @@ export default defineConfig(({ command, mode }) => {
     const broadcastingDeps = ['laravel-echo', 'pusher-js'].filter((dep) =>
         existsSync(resolve(process.cwd(), 'node_modules', dep)),
     )
+    const fontSubsets = (env.STARTER_KIT_FONT_SUBSETS ?? '')
+        .split(',')
+        .map((subset) => subset.trim())
+        .filter((subset) => subset !== '')
 
     return {
         optimizeDeps: {
@@ -39,7 +43,7 @@ export default defineConfig(({ command, mode }) => {
                         alias: 'sans',
                         weights: [400, 500, 600, 700],
                         styles: ['normal', 'italic'],
-                        subsets: ['latin'],
+                        subsets: fontSubsets.length > 0 ? fontSubsets : ['latin'],
                         display: 'swap',
                         // Dev font responses use Cache-Control: no-store, so Chrome
                         // cannot reuse the preload and logs an unused-preload warning.

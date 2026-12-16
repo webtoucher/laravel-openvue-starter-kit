@@ -20,6 +20,7 @@ class InstallCommand extends Command
         {--redis : Configure Redis}
         {--no-redis : Do not configure Redis}
         {--redis-usage= : Comma-separated Redis usage: cache,queue,sessions}
+        {--font-subsets= : Comma-separated Inter subsets: latin,latin-ext,cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}
         {--octane : Configure Laravel Octane with RoadRunner}
         {--no-octane : Do not configure Laravel Octane}
         {--broadcasting : Configure broadcasting with Laravel Reverb}
@@ -34,6 +35,19 @@ class InstallCommand extends Command
      * @var array<int, string>
      */
     private const REDIS_USAGES = ['cache', 'queue', 'sessions'];
+
+    /**
+     * @var array<string, string>
+     */
+    private const FONT_SUBSETS = [
+        'latin' => 'Latin',
+        'latin-ext' => 'Latin Extended',
+        'cyrillic' => 'Cyrillic',
+        'cyrillic-ext' => 'Cyrillic Extended',
+        'greek' => 'Greek',
+        'greek-ext' => 'Greek Extended',
+        'vietnamese' => 'Vietnamese',
+    ];
 
     /**
      * @var array<string, string>
@@ -102,6 +116,13 @@ class InstallCommand extends Command
             return self::INVALID;
         }
 
+        $subsetsOption = $this->option('font-subsets');
+        $fontSubsets = $this->parseFontSubsets(is_string($subsetsOption) ? $subsetsOption : null);
+
+        if ($fontSubsets === false) {
+            return self::INVALID;
+        }
+
         $examples = $this->booleanOption('examples', 'no-examples');
         $redis = $this->booleanOption('redis', 'no-redis');
         $octane = $this->booleanOption('octane', 'no-octane');
@@ -121,6 +142,7 @@ class InstallCommand extends Command
         $force = (bool) $this->option('force');
 
         $examples = $this->resolveExamples($examples, $force);
+        $fontSubsets = $this->resolveFontSubsets($fontSubsets);
         $redisUsage = $this->resolveRedis($redis, $usage, $force);
         $octane = $this->resolveOctane($octane, $force);
         $broadcasting = $this->resolveBroadcasting($broadcasting, $force);
@@ -133,6 +155,9 @@ class InstallCommand extends Command
             } else {
                 $this->components->info('Example pages: skipped.');
             }
+
+            $this->configureFontSubsets($fontSubsets);
+            $this->components->info('Font subsets: ' . implode(', ', $fontSubsets) . '.');
 
             if ($redisUsage !== null) {
                 $this->configureRedis($redisUsage);
@@ -172,7 +197,7 @@ class InstallCommand extends Command
 
         $this->callSilently('config:clear');
 
-        $this->printSummary($examples, $redisUsage, $octane, $broadcasting, $migrate);
+        $this->printSummary($examples, $fontSubsets, $redisUsage, $octane, $broadcasting, $migrate);
 
         return self::SUCCESS;
     }
@@ -215,6 +240,102 @@ class InstallCommand extends Command
         }
 
         return $usages;
+    }
+
+    /**
+     * @return array<int, string>|false
+     */
+    private function parseFontSubsets(?string $value): array|false
+    {
+        if ($value === null || trim($value) === '') {
+            return [];
+        }
+
+        $subsets = $this->normalizeFontSubsets(explode(',', $value));
+        $allowed = array_keys(self::FONT_SUBSETS);
+        $invalid = array_diff($subsets, $allowed);
+
+        if ($invalid !== []) {
+            $this->components->error(
+                'Unknown font subset: ' . implode(', ', $invalid) . '. Allowed: ' . implode(', ', $allowed) . '.',
+            );
+
+            return false;
+        }
+
+        return $subsets;
+    }
+
+    /**
+     * @param array<int, string> $subsets
+     * @return array<int, string>
+     */
+    private function resolveFontSubsets(array $subsets): array
+    {
+        if ($subsets !== []) {
+            return $subsets;
+        }
+
+        $configured = $this->configuredFontSubsets();
+
+        if (! $this->interactive) {
+            return $configured !== [] ? $configured : ['latin'];
+        }
+
+        $selected = multiselect(
+            label: 'Which Inter font subsets should be loaded?',
+            options: self::FONT_SUBSETS,
+            default: $configured !== [] ? $configured : ['latin'],
+            required: true,
+        );
+
+        return array_values(array_map(
+            static fn (string|int $value): string => (string) $value,
+            $selected,
+        ));
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function configuredFontSubsets(): array
+    {
+        $value = $this->envValue('STARTER_KIT_FONT_SUBSETS');
+
+        if ($value === null || trim($value) === '') {
+            return [];
+        }
+
+        $allowed = array_keys(self::FONT_SUBSETS);
+
+        return array_values(array_filter(
+            $this->normalizeFontSubsets(explode(',', $value)),
+            static fn (string $subset): bool => in_array($subset, $allowed, true),
+        ));
+    }
+
+    /**
+     * @param array<int, string> $subsets
+     * @return array<int, string>
+     */
+    private function normalizeFontSubsets(array $subsets): array
+    {
+        return array_values(array_unique(array_filter(
+            array_map(static fn (string $item): string => strtolower(trim($item)), $subsets),
+            static fn (string $item): bool => $item !== '',
+        )));
+    }
+
+    /**
+     * @param array<int, string> $subsets
+     */
+    private function configureFontSubsets(array $subsets): void
+    {
+        $value = implode(',', $subsets);
+
+        if ($this->envValue('STARTER_KIT_FONT_SUBSETS') !== $value) {
+            $this->setEnv('STARTER_KIT_FONT_SUBSETS', $value);
+        }
     }
 
     private function resolveExamples(?bool $examples, bool $force): bool
@@ -1019,13 +1140,15 @@ class InstallCommand extends Command
     }
 
     /**
+     * @param array<int, string> $fontSubsets
      * @param array<int, string>|null $redisUsage
      */
-    private function printSummary(bool $examples, ?array $redisUsage, bool $octane, bool $broadcasting, bool $migrate): void
+    private function printSummary(bool $examples, array $fontSubsets, ?array $redisUsage, bool $octane, bool $broadcasting, bool $migrate): void
     {
         $this->newLine();
         $this->components->info('Starter kit installation complete.');
         $this->line('  Examples: ' . ($examples ? 'installed' : 'skipped'));
+        $this->line('  Font subsets: ' . implode(', ', $fontSubsets));
         $this->line('  Redis: ' . ($redisUsage !== null ? implode(', ', $redisUsage) : 'skipped'));
         $this->line('  Octane: ' . ($octane ? 'roadrunner' : 'skipped'));
         $this->line('  Broadcasting: ' . ($broadcasting ? 'reverb' : 'skipped'));

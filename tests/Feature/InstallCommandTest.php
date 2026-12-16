@@ -23,6 +23,17 @@ class InstallCommandTest extends TestCase
         ])->assertExitCode(Command::INVALID);
     }
 
+    public function test_unknown_font_subsets_are_rejected(): void
+    {
+        $this->artisan('app:install', [
+            '--font-subsets' => 'latin,klingon',
+            '--no-migrate' => true,
+            '--no-interaction' => true,
+        ])
+            ->expectsOutputToContain('Unknown font subset: klingon.')
+            ->assertExitCode(Command::INVALID);
+    }
+
     public function test_optional_features_are_skipped_by_default_non_interactively(): void
     {
         $this->artisan('app:install', [
@@ -30,6 +41,7 @@ class InstallCommandTest extends TestCase
             '--no-interaction' => true,
         ])
             ->expectsOutputToContain('Example pages: skipped.')
+            ->expectsOutputToContain('Font subsets: latin.')
             ->expectsOutputToContain('Redis: skipped.')
             ->expectsOutputToContain('Laravel Octane: skipped.')
             ->expectsOutputToContain('Broadcasting: skipped.')
