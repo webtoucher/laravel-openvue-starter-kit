@@ -82,7 +82,7 @@ const scopeSeverities: Record<BroadcastScope, 'secondary' | 'info' | 'success'> 
                             </div>
                             <div class="flex flex-col gap-1">
                                 <span class="text-muted-color">Message all clients:</span>
-                                <code class="overflow-auto">ddev artisan app:broadcast message --title="Notice" --text="Hello from the server"</code>
+                                <code class="overflow-auto">ddev artisan app:broadcast message --title="Notice" --text="Hello from the server" --severity=success</code>
                             </div>
                             <div class="flex flex-col gap-1">
                                 <span class="text-muted-color">Kick this tab:</span>

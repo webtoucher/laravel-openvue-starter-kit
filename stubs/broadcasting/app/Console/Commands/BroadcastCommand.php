@@ -15,6 +15,7 @@ class BroadcastCommand extends Command
         {--payload= : JSON payload to send with the command}
         {--title= : Toast title for the message command}
         {--text= : Toast text for the message command}
+        {--severity= : Toast severity for the message command (success, info, warn, error, secondary, contrast)}
         {--global : Send to all connected clients}
         {--browser= : Send to all tabs of a browser ID}
         {--tab= : Send to a specific tab ID}';
@@ -54,8 +55,11 @@ class BroadcastCommand extends Command
 
         $titleOption = $this->option('title');
         $textOption = $this->option('text');
+        $severityOption = $this->option('severity');
         $title = is_string($titleOption) ? $titleOption : null;
         $text = is_string($textOption) ? $textOption : null;
+        $severity = is_string($severityOption) ? strtolower(trim($severityOption)) : null;
+        $allowedSeverities = ['success', 'info', 'warn', 'error', 'secondary', 'contrast'];
 
         if ($name === 'message') {
             if ($title !== null || $text !== null) {
@@ -80,8 +84,32 @@ class BroadcastCommand extends Command
 
             $payload['title'] = trim($payloadTitle);
             $payload['text'] = trim($payloadText);
+
+            if ($severity !== null) {
+                if (! in_array($severity, $allowedSeverities, true)) {
+                    $this->components->error('The --severity option must be one of: ' . implode(', ', $allowedSeverities) . '.');
+
+                    return self::INVALID;
+                }
+
+                $payload['severity'] = $severity;
+            }
+
+            $payloadSeverity = $payload['severity'] ?? 'info';
+
+            if (! is_string($payloadSeverity) || ! in_array(strtolower(trim($payloadSeverity)), $allowedSeverities, true)) {
+                $this->components->error('The message severity must be one of: ' . implode(', ', $allowedSeverities) . '.');
+
+                return self::INVALID;
+            }
+
+            $payload['severity'] = strtolower(trim($payloadSeverity));
         } elseif ($title !== null || $text !== null) {
             $this->components->error('The --title and --text options can only be used with the message command.');
+
+            return self::INVALID;
+        } elseif ($severity !== null) {
+            $this->components->error('The --severity option can only be used with the message command.');
 
             return self::INVALID;
         }

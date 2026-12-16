@@ -3,6 +3,9 @@ import { useToast } from 'openvue/usetoast'
 
 export type BroadcastScope = 'global' | 'browser' | 'tab'
 
+const toastSeverities = ['success', 'info', 'warn', 'error', 'secondary', 'contrast'] as const
+type ToastSeverity = typeof toastSeverities[number]
+
 export interface BroadcastIdentity {
     browserId: string
     tabId: string
@@ -195,7 +198,19 @@ async function loadEcho(): Promise<BroadcastEchoClient> {
     return echo
 }
 
-function toToastContent(payload: unknown): { title: string; text: string } | null {
+function toToastSeverity(value: unknown): ToastSeverity {
+    if (typeof value !== 'string') {
+        return 'info'
+    }
+
+    const normalized = value.trim().toLowerCase()
+
+    return (toastSeverities as readonly string[]).includes(normalized)
+        ? normalized as ToastSeverity
+        : 'info'
+}
+
+function toToastContent(payload: unknown): { title: string; text: string; severity: ToastSeverity } | null {
     if (typeof payload !== 'object' || payload === null) {
         return null
     }
@@ -213,7 +228,11 @@ function toToastContent(payload: unknown): { title: string; text: string } | nul
         return null
     }
 
-    return { title, text }
+    return {
+        title,
+        text,
+        severity: toToastSeverity(data.severity),
+    }
 }
 
 async function logoutAndRedirect(): Promise<void> {
@@ -281,7 +300,7 @@ export function useBroadcasting() {
 
             if (content) {
                 toast.add({
-                    severity: 'info',
+                    severity: content.severity,
                     summary: content.title,
                     detail: content.text,
                     life: 5000,
