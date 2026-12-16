@@ -69,6 +69,7 @@ jobs:
 
     env:
       APP_ENV: testing
+      DDEV_PROJECT: laravel-openvue-starter-kit
       DB_CONNECTION: pgsql
       DB_HOST: 127.0.0.1
       DB_PORT: 5432
