@@ -1,20 +1,24 @@
-# Laravel + OpenVue Starter Kit 1.4.0
+# Laravel + OpenVue Starter Kit 1.4.1
 
-This release adds optional broadcasting with Laravel Reverb, including built-in `message` and `kick` server commands.
+This release fixes DDEV/Octane HTTPS handling, Vue hydration without SSR, and Vite development reloads during navigation, and adds toast severity selection to the broadcast `message` command.
 
 ## Highlights
 
+- DDEV Octane Nginx configuration preserves the forwarded HTTPS scheme and port, preventing mixed-content requests.
+- The Vue root uses SSR hydration only when server-rendered markup is present, avoiding hydration warnings without SSR.
+- Vite pre-bundles OpenVue components and theme presets in development, preventing full page reloads and interrupted Inertia transitions on first page visits.
+- `app:broadcast message` supports an optional toast severity through `--severity` or the `severity` payload field with `success`, `info`, `warn`, `error`, `secondary`, and `contrast` values; the default is `info`.
 - Optional broadcasting through `app:install`, including interactive selection and `--broadcasting` / `--no-broadcasting` flags.
 - Built-in server commands for all connected clients, all tabs of one browser, or a single tab:
-  - `message` shows a toast with a title and text.
+  - `message` shows a toast with a title, text, and optional severity.
   - `kick` logs the target user out and redirects them to the login page.
 - New `/broadcasting` page that shows the browser and tab IDs, example commands, and received commands in real time.
-- `app:broadcast` command with `--global`, `--browser`, `--tab`, and `--payload` options; `message` also accepts `--title` and `--text`.
+- `app:broadcast` command with `--global`, `--browser`, `--tab`, and `--payload` options; `message` also accepts `--title`, `--text`, and `--severity`.
 - Signed browser cookie and per-tab token authorization for private browser and tab channels, without requiring an authenticated user for channel authorization.
 - Laravel Echo and Pusher JS integration through the `useBroadcasting` composable.
 - In DDEV, Reverb runs as a supervised web extra daemon next to Vite and Octane, with HTTPS port `8082` and a new `ddev reverb` command with `start`, `stop`, `restart`, and `status` actions.
 - `--force` overwrites existing example files, Redis, Octane, and broadcasting configuration.
-- Updated English and Russian documentation with broadcasting setup, commands, and production notes.
+- Updated installation documentation to mention `ddev restart`, and English and Russian broadcasting documentation with toast severity, setup, commands, and production notes.
 
 ## Installation
 
@@ -53,11 +57,11 @@ ddev artisan app:broadcast ping
 ddev artisan app:broadcast highlight --browser=<browser-id>
 ddev artisan app:broadcast focus --tab=<tab-id>
 
-ddev artisan app:broadcast message --title="Maintenance" --text="The application will restart shortly." --browser=<browser-id>
+ddev artisan app:broadcast message --title="Maintenance" --text="The application will restart shortly." --severity=warn --browser=<browser-id>
 ddev artisan app:broadcast kick --tab=<tab-id>
 ```
 
-Without a target option, a command is sent to all connected clients. The `message` command also accepts title and text in the JSON payload with `--payload='{"title":"...","text":"..."}'`.
+Without a target option, a command is sent to all connected clients. The `message` command also accepts title, text, and severity in the JSON payload with `--payload='{"title":"...","text":"...","severity":"info"}'`.
 
 ```bash
 ddev reverb status
@@ -92,6 +96,7 @@ ddev logs -s web -f
 - DDEV 1.25.6 or newer is required.
 - When Redis, Octane, or broadcasting is enabled in DDEV, run `ddev restart` afterwards.
 - Commands are delivered only while the broadcasting page is open; received commands are not stored.
+- The `message` toast severity defaults to `info` when omitted.
 
 ## Stack
 
