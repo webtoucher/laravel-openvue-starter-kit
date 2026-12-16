@@ -39,9 +39,10 @@ ddev composer install
 ddev artisan key:generate
 ddev artisan app:install
 ddev npm install
+ddev restart
 ```
 
-Vite starts automatically as a DDEV daemon once the npm dependencies are installed.
+Vite starts automatically as a DDEV daemon once the npm dependencies are installed. Run `ddev restart` after installation so DDEV applies the installer configuration and starts the application, Vite, and any enabled optional services.
 
 Alternatively, if Composer is not installed on the host, let DDEV create the project:
 
@@ -52,6 +53,7 @@ ddev composer create-project webtoucher/laravel-openvue-starter-kit .
 ddev restart
 ddev artisan app:install
 ddev npm install
+ddev restart
 ```
 
 The application is available at `https://<project>.ddev.site`, where `<project>` is the directory name. Mailpit is available at `https://<project>.ddev.site:8026`.
