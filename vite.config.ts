@@ -13,7 +13,7 @@ import { PrimeVueResolver as OpenVueResolver } from '@openvue/auto-import-resolv
 const openVueDeps = ['openvue/*', '@openvue/themes/*']
 
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
     // https://vite.dev/config/#using-environment-variables-in-config
     const env = loadEnv(mode, process.cwd(), '')
     const devPort = env.VITE_APP_PORT ? Number(env.VITE_APP_PORT) : 5173
@@ -41,10 +41,12 @@ export default defineConfig(({ mode }) => {
                         styles: ['normal', 'italic'],
                         subsets: ['latin'],
                         display: 'swap',
-                        preload: [
+                        // Dev font responses use Cache-Control: no-store, so Chrome
+                        // cannot reuse the preload and logs an unused-preload warning.
+                        preload: command === 'build' ? [
                             { weight: 400 },
                             { weight: 700 },
-                        ],
+                        ] : false,
                         fallbacks: ['system-ui', 'sans-serif'],
                     }),
                 ],
