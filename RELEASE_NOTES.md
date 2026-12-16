@@ -1,9 +1,12 @@
-# Laravel + OpenVue Starter Kit 1.4.1
+# Laravel + OpenVue Starter Kit 1.5.0
 
-This release fixes DDEV/Octane HTTPS handling, Vue hydration without SSR, and Vite development reloads during navigation, and adds toast severity selection to the broadcast `message` command.
+This release adds configurable Inter font subsets during installation, disables font preloading in development, and fixes the CI test environment outside DDEV.
 
 ## Highlights
 
+- `app:install` lets you choose Inter font subsets interactively or through `--font-subsets=latin,cyrillic`; the default remains `latin`, and existing projects can set `STARTER_KIT_FONT_SUBSETS` in `.env`.
+- Font preload hints are generated only in production builds, avoiding unused-preload warnings in development.
+- The GitHub Actions tests workflow sets `DDEV_PROJECT`, so environment preparation succeeds outside DDEV.
 - DDEV Octane Nginx configuration preserves the forwarded HTTPS scheme and port, preventing mixed-content requests.
 - The Vue root uses SSR hydration only when server-rendered markup is present, avoiding hydration warnings without SSR.
 - Vite pre-bundles OpenVue components and theme presets in development, preventing full page reloads and interrupted Inertia transitions on first page visits.
@@ -78,6 +81,7 @@ ddev logs -s web -f
 | `--examples` / `--no-examples` | Install example component pages, routes, and tests |
 | `--redis` / `--no-redis` | Configure Redis |
 | `--redis-usage=cache,queue,sessions` | Redis features to enable; implies `--redis` |
+| `--font-subsets=latin,cyrillic` | Inter font subsets to load |
 | `--octane` / `--no-octane` | Configure Laravel Octane with RoadRunner |
 | `--broadcasting` / `--no-broadcasting` | Configure broadcasting with Laravel Reverb |
 | `--migrate` / `--no-migrate` | Run database migrations |
@@ -94,6 +98,7 @@ ddev logs -s web -f
 ## Notes
 
 - DDEV 1.25.6 or newer is required.
+- The default Inter subset is `latin`; set `STARTER_KIT_FONT_SUBSETS` to load additional subsets such as `cyrillic`.
 - When Redis, Octane, or broadcasting is enabled in DDEV, run `ddev restart` afterwards.
 - Commands are delivered only while the broadcasting page is open; received commands are not stored.
 - The `message` toast severity defaults to `info` when omitted.
