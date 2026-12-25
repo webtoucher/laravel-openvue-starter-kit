@@ -10,4 +10,5 @@ parameters:
         - config/
         - database/
         - routes/
+        - tests/Unit/ModelConcernsTest.php
     parseModelCastsMethod: true

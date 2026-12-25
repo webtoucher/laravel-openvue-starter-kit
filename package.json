@@ -2,6 +2,8 @@
     "private": true,
     "type": "module",
     "scripts": {
+        "dependencies": "node scripts/generate-icons.mjs",
+        "postinstall": "node scripts/generate-icons.mjs",
         "dev": "vite",
         "build": "vite build",
         "build:ssr": "vite build && vite build --ssr",

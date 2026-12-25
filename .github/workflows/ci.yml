@@ -40,7 +40,15 @@ jobs:
           path: public/build
           if-no-files-found: error
 
+      - name: Upload generated icon enum
+        uses: actions/upload-artifact@v7
+        with:
+          name: icon-enum
+          path: app/Enums/Icon.php
+          if-no-files-found: error
+
   php-quality:
+    needs: frontend
     runs-on: ubuntu-latest
 
     steps:
@@ -53,6 +61,12 @@ jobs:
           php-version: '8.6'
           coverage: none
           extensions: mbstring, xml, ctype, iconv, intl, pdo_pgsql, dom, filter, json, libxml, zip
+
+      - name: Download generated icon enum
+        uses: actions/download-artifact@v8
+        with:
+          name: icon-enum
+          path: app/Enums
 
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist
@@ -102,6 +116,12 @@ jobs:
           php-version: '8.6'
           coverage: none
           extensions: mbstring, xml, ctype, iconv, intl, pdo_pgsql, dom, filter, json, libxml, zip
+
+      - name: Download generated icon enum
+        uses: actions/download-artifact@v8
+        with:
+          name: icon-enum
+          path: app/Enums
 
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist

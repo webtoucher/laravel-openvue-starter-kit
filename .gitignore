@@ -1,4 +1,5 @@
 /.phpunit.cache
+/app/Enums/Icon.php
 /bootstrap/ssr
 /node_modules
 /public/build
