@@ -85,6 +85,8 @@ ddev artisan app:install --examples --redis --redis-usage=cache,queue --octane -
 
 ## Полезные команды
 
+npm синхронизирует `App\Enums\Icon` с `@lucide/vue`. Если вы развёртываете PHP отдельно, включите в сборку сгенерированный файл `app/Enums/Icon.php`. Для ручной генерации выполните `ddev artisan icons:generate`.
+
 ```bash
 ddev composer test          # Запустить тесты
 ddev composer analyse       # Запустить PHPStan

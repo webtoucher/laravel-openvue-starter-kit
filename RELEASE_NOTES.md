@@ -1,27 +1,17 @@
-# Laravel + OpenVue Starter Kit 1.5.0
+# Laravel + OpenVue Starter Kit 1.6.0
 
-This release adds configurable Inter font subsets during installation, disables font preloading in development, and fixes the CI test environment outside DDEV.
+This release adds automatic Lucide icon synchronization and reusable helpers for Eloquent models and factories.
 
 ## Highlights
 
-- `app:install` lets you choose Inter font subsets interactively or through `--font-subsets=latin,cyrillic`; the default remains `latin`, and existing projects can set `STARTER_KIT_FONT_SUBSETS` in `.env`.
-- Font preload hints are generated only in production builds, avoiding unused-preload warnings in development.
-- The GitHub Actions tests workflow sets `DDEV_PROJECT`, so environment preparation succeeds outside DDEV.
-- DDEV Octane Nginx configuration preserves the forwarded HTTPS scheme and port, preventing mixed-content requests.
-- The Vue root uses SSR hydration only when server-rendered markup is present, avoiding hydration warnings without SSR.
-- Vite pre-bundles OpenVue components and theme presets in development, preventing full page reloads and interrupted Inertia transitions on first page visits.
-- `app:broadcast message` supports an optional toast severity through `--severity` or the `severity` payload field with `success`, `info`, `warn`, `error`, `secondary`, and `contrast` values; the default is `info`.
-- Optional broadcasting through `app:install`, including interactive selection and `--broadcasting` / `--no-broadcasting` flags.
-- Built-in server commands for all connected clients, all tabs of one browser, or a single tab:
-  - `message` shows a toast with a title, text, and optional severity.
-  - `kick` logs the target user out and redirects them to the login page.
-- New `/broadcasting` page that shows the browser and tab IDs, example commands, and received commands in real time.
-- `app:broadcast` command with `--global`, `--browser`, `--tab`, and `--payload` options; `message` also accepts `--title`, `--text`, and `--severity`.
-- Signed browser cookie and per-tab token authorization for private browser and tab channels, without requiring an authenticated user for channel authorization.
-- Laravel Echo and Pusher JS integration through the `useBroadcasting` composable.
-- In DDEV, Reverb runs as a supervised web extra daemon next to Vite and Octane, with HTTPS port `8082` and a new `ddev reverb` command with `start`, `stop`, `restart`, and `status` actions.
-- `--force` overwrites existing example files, Redis, Octane, and broadcasting configuration.
-- Updated installation documentation to mention `ddev restart`, and English and Russian broadcasting documentation with toast severity, setup, commands, and production notes.
+- npm generates `App\Enums\Icon` from the installed `@lucide/vue` exports. Run `ddev artisan icons:generate` to regenerate it manually. Include `app/Enums/Icon.php` in deployments that build frontend assets separately.
+- The `WithIcon` trait reads icons as enum cases and falls back to the model’s default icon for missing or unknown values.
+- The `CreatedAfter` factory trait keeps generated creation dates at or after the parent’s creation date.
+- Eloquent strict mode is enabled outside production.
+
+## Production password policy
+
+The default password rule now requires at least 9 characters, down from 12. It still requires mixed case, numbers and symbols. The compromised-password check has been removed.
 
 ## Installation
 
@@ -50,58 +40,6 @@ ddev restart
 ddev artisan app:install
 ddev npm install
 ```
-
-## Broadcasting
-
-Open `/broadcasting` in each client to connect and find its browser and tab IDs.
-
-```bash
-ddev artisan app:broadcast ping
-ddev artisan app:broadcast highlight --browser=<browser-id>
-ddev artisan app:broadcast focus --tab=<tab-id>
-
-ddev artisan app:broadcast message --title="Maintenance" --text="The application will restart shortly." --severity=warn --browser=<browser-id>
-ddev artisan app:broadcast kick --tab=<tab-id>
-```
-
-Without a target option, a command is sent to all connected clients. The `message` command also accepts title, text, and severity in the JSON payload with `--payload='{"title":"...","text":"...","severity":"info"}'`.
-
-```bash
-ddev reverb status
-ddev reverb start
-ddev reverb stop
-ddev reverb restart
-ddev logs -s web -f
-```
-
-## Installer options
-
-| Option | Description |
-| --- | --- |
-| `--examples` / `--no-examples` | Install example component pages, routes, and tests |
-| `--redis` / `--no-redis` | Configure Redis |
-| `--redis-usage=cache,queue,sessions` | Redis features to enable; implies `--redis` |
-| `--font-subsets=latin,cyrillic` | Inter font subsets to load |
-| `--octane` / `--no-octane` | Configure Laravel Octane with RoadRunner |
-| `--broadcasting` / `--no-broadcasting` | Configure broadcasting with Laravel Reverb |
-| `--migrate` / `--no-migrate` | Run database migrations |
-| `--force` | Overwrite existing example files, Redis, Octane, and broadcasting configuration |
-
-## Upgrading from 1.3.x
-
-- To enable broadcasting in an existing project, run `ddev artisan app:install --broadcasting` (or select it during `ddev artisan app:install`), then run `ddev restart`.
-- The installer adds Laravel Reverb, Laravel Echo, and Pusher JS dependencies, broadcasting configuration and routes, the broadcasting page, the `app:broadcast` command, the `ServerCommand` event, and the `useBroadcasting` composable.
-- In DDEV, the installer also adds the Reverb daemon, the exposed HTTPS port, and the `ddev reverb` command.
-- Use `--force` only if you want to overwrite existing broadcasting files and configuration.
-- Existing 1.3.x projects are not updated automatically; review the changes and merge them manually.
-
-## Notes
-
-- DDEV 1.25.6 or newer is required.
-- The default Inter subset is `latin`; set `STARTER_KIT_FONT_SUBSETS` to load additional subsets such as `cyrillic`.
-- When Redis, Octane, or broadcasting is enabled in DDEV, run `ddev restart` afterwards.
-- Commands are delivered only while the broadcasting page is open; received commands are not stored.
-- The `message` toast severity defaults to `info` when omitted.
 
 ## Stack
 

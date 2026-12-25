@@ -85,6 +85,8 @@ Questions, suggestions, and bug reports are welcome in [GitHub Issues](https://g
 
 ## Useful commands
 
+npm keeps `App\Enums\Icon` in sync with `@lucide/vue`. If you deploy PHP separately, include the generated `app/Enums/Icon.php` file. Run `ddev artisan icons:generate` to regenerate it manually.
+
 ```bash
 ddev composer test          # Run the test suite
 ddev composer analyse       # Run PHPStan
